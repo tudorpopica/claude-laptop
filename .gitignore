@@ -1,0 +1,22 @@
+# Only the shared code goes in the repo; every laptop keeps its own settings, logs and chat locally.
+/*
+!/.gitignore
+!/README.md
+!/CHANGELOG.md
+!/config.example.json
+!/server.py
+!/send_draft.py
+!/slack_chrome_send.py
+!/logins_check.py
+!/add_slack_user.py
+!/make_icon.py
+!/static/
+/static/*
+!/static/index.html
+!/static/sw.js
+!/static/manifest.json
+!/static/icon.png
+!/tests/
+/tests/*
+!/tests/test_send_jira.py
+!/UPDATE_FOR_CLAUDE.md

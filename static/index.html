@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Laptop">
+<meta name="theme-color" content="#191919">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon.png">
+<title>Laptop</title>
+<style>
+:root { --bg:#f6f6f6; --card:#fff; --ink:#191919; --dim:#666; --line:#e4e4e4; --blue:#257de0; --orange:#f47230; --green:#0aac23; --red:#d93b3c; --chip:#efefef; }
+@media (prefers-color-scheme: dark) { :root { --bg:#111; --card:#1d1d1d; --ink:#efefef; --dim:#9c9c9c; --line:#2e2e2e; --blue:#338ced; --orange:#e76624; --green:#0aac23; --red:#eb6263; --chip:#2a2a2a; } }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { overflow-x:clip; margin:0; background:var(--bg); color:var(--ink); font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+header { position:fixed; left:0; right:0; top:0; z-index:5; background:var(--bg); padding:calc(env(safe-area-inset-top) + 8px) 12px 6px; border-bottom:1px solid var(--line); }
+.row { display:flex; align-items:center; gap:8px; }
+/* the job pill sits in the middle of the screen, whatever the chip on the right says */
+.row.top { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:8px; }
+.row.top .side { min-width:0; display:flex; align-items:center; justify-content:flex-end; }
+.jobs { position:relative; display:flex; flex:none; padding:3px; background:var(--chip); border-radius:999px; }
+.jthumb { position:absolute; top:3px; bottom:3px; left:0; width:0; border-radius:999px; background:var(--card); box-shadow:0 1px 3px #00000026, 0 0 0 .5px #0000000f; will-change:transform,width; }
+@media (prefers-color-scheme: dark) { .jthumb { background:#3d3d41; box-shadow:0 2px 6px #00000066, inset 0 .5px 0 #ffffff17; } }
+.job { position:relative; z-index:1; border:0; background:transparent; color:var(--dim); padding:6px 11px; border-radius:999px; font-weight:600; font-size:15px; transition:color .4s; }
+.job.on { color:var(--ink); }
+.job { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+.jspin { display:flex; animation:fadein .6s ease-out; }
+.jspin .spark { width:14px; height:14px; animation:spin 2.4s linear infinite, pulse 1.2s ease-in-out infinite; }
+.jl { display:flex; align-items:center; }
+.jl .pi { width:21px; height:21px; display:block; fill:currentColor; }
+.badge { margin-left:0 !important; }
+.badge[hidden], .jspin[hidden], .nb[hidden] { display:none; }
+.cb { display:flex; gap:8px; margin-top:8px; }
+.cb input { flex:1; min-width:0; font:inherit; font-size:16px; padding:8px 10px; border:1px solid var(--line); border-radius:9px; background:var(--bg); color:var(--ink); }
+.cbhelp { margin-top:10px; font-size:14px; color:var(--dim); }
+.cbhelp ol { margin:4px 0 0; padding-left:20px; }
+.tunebtn { border:0; background:var(--chip); color:var(--dim); font:inherit; font-size:12px; font-weight:600; padding:4px 9px; border-radius:11px; margin-left:6px; white-space:nowrap; }
+.tunebtn[hidden], #sheet[hidden] { display:none; }
+.shm { color:var(--dim); font-size:14px; margin-left:8px; margin-right:auto; }
+.tunebtn.warm { background:#f5a6232e; color:#f0a030; }
+.tunebtn.hot { background:#e5484d33; color:#ff6b6b; }
+.composer #send { width:36px; height:36px; padding:0; margin-bottom:2px; border-radius:10px; background:#d97757; color:#fff; display:flex; align-items:center; justify-content:center; flex:none; transition:opacity .15s; }
+.composer #send .ic { width:19px; height:19px; stroke-width:2.3; }
+.composer #send.idle { opacity:.4; }
+.composer #send.stop .ic { width:19px; height:19px; fill:currentColor; stroke:none; }
+.hchart { width:100%; height:auto; display:block; margin:0 0 4px; touch-action:pan-y; }
+.hchart .hg { stroke:var(--line); stroke-width:1; }
+.hchart .hhot { stroke:#e5484d; stroke-width:1; stroke-dasharray:3 3; opacity:.8; }
+.hchart text { font-size:9px; fill:var(--dim); font-variant-numeric:tabular-nums; }
+.hchart .hy { text-anchor:end; } .hchart .hx { text-anchor:middle; } .hchart .hyh { fill:#ff6b6b; }
+.hchart .hl { fill:none; stroke:var(--blue); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+.hchart .hd { fill:var(--blue); }
+.hchart .hcur line { stroke:var(--dim); stroke-width:1; } .hchart .hcur circle { fill:var(--blue); stroke:var(--card); stroke-width:2; }
+.hchart .hcur text { font-size:10px; fill:var(--ink); font-weight:600; }
+#sheet { position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:8; display:flex; align-items:flex-end; }
+.sheetin { width:100%; background:var(--card); border-radius:16px 16px 0 0; padding:14px 14px 22px; animation:rise .2s ease-out; }
+.sh { position:relative; display:flex; align-items:center; justify-content:flex-end; font-size:16px; margin-bottom:6px; }
+.sh b { position:absolute; left:50%; transform:translateX(-50%); }
+.lbl { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--dim); margin:12px 2px 6px; }
+.seg { display:flex; flex-wrap:wrap; gap:6px; }
+.seg button, .icons button { border:1px solid var(--line); background:var(--bg); color:var(--ink); border-radius:10px; padding:8px 11px; font:inherit; font-size:14px; font-weight:600; }
+.seg button.on, .icons button.on { background:var(--blue); border-color:var(--blue); color:#fff; }
+.use { margin:0 2px 10px; }
+.ut { display:flex; justify-content:space-between; font-size:14px; }
+.ub { height:6px; border-radius:3px; background:var(--chip); margin-top:5px; overflow:hidden; }
+.ub i { display:block; height:100%; background:var(--blue); border-radius:3px; }
+.ub i.warm { background:var(--orange); } .ub i.hot { background:var(--red); }
+.un { font-size:12px; color:var(--dim); margin-top:3px; }
+.freshrow { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 2px -4px; }
+.fresh { font-size:12px; color:var(--dim); }
+.btn.sm { font-size:13px; padding:5px 10px; display:inline-flex; align-items:center; gap:5px; }
+.btn.sm .ic { width:13px; height:13px; }
+.fresh.stale { color:var(--orange); font-weight:600; }
+.msg .time .sep { margin:0 1px; }
+.cp { border:0; background:none; color:var(--dim); padding:3px; margin:-3px; display:flex; cursor:pointer; }
+.cp .ic { width:13px; height:13px; display:block; }
+.cp.done { color:var(--green); }
+.hint { font-size:13px; color:var(--dim); margin:12px 2px 0; }
+.icons { display:flex; flex-wrap:wrap; gap:8px; }
+.icons button { padding:8px; display:flex; }
+.ti { width:26px; height:26px; display:block; }
+.jl .ti { width:21px; height:21px; }
+.icons .emo { font-size:22px; line-height:26px; }
+.nb { display:inline-block; min-width:18px; padding:0 5px; border-radius:9px; background:var(--blue); color:#fff; font-size:12px; font-weight:700; line-height:18px; text-align:center; }
+.views button .nb { margin-left:6px; }
+.views button .badge { margin-left:7px !important; }
+/* board items not seen yet = a plain orange dot on the job tab */
+.badge.odot { min-width:0; width:8px; height:8px; padding:0; border-radius:50%; vertical-align:middle; }
+/* unread = a plain blue dot, shown once the session has finished its turn (no running count) */
+.nb.udot { min-width:0; width:8px; height:8px; padding:0; border-radius:50%; vertical-align:middle; }
+@keyframes fadein { from { opacity:0 } }
+#toast.live { pointer-events:auto; }
+#toast .undo { border:0; background:transparent; color:var(--orange); font:inherit; font-weight:700; margin-left:12px; padding:0; }
+.badge { display:inline-block; min-width:18px; padding:0 5px; margin-left:6px; border-radius:9px; background:var(--orange); color:#fff; font-size:12px; line-height:18px; text-align:center; }
+.mac { font-size:12px; color:var(--dim); white-space:nowrap; }
+.dot { display:inline-block; width:8px; height:8px; border-radius:4px; margin-right:4px; background:var(--dim); }
+/* the Mac: green while it answers, red when it does not (lid closed, asleep, offline), grey while checking */
+.mdot { width:9px; height:9px; border-radius:50%; background:var(--dim); opacity:.6; margin-left:4px; transition:background .3s, opacity .3s; }
+.mdot.up { background:var(--green); opacity:1; } .mdot.down { background:var(--red); opacity:1; }
+.row.top .side.left { justify-content:flex-start; }
+.dot.ok { background:var(--green); } .dot.busy { background:var(--orange); } .dot.bad { background:var(--red); }
+.views[hidden] { display:none; }
+.views { position:relative; display:flex; width:190px; margin:7px auto 0; background:var(--chip); border-radius:999px; padding:3px; }
+.views .thumb { position:absolute; top:3px; bottom:3px; left:3px; width:calc(50% - 3px); border-radius:999px; background:var(--card); box-shadow:0 1px 3px #00000026, 0 0 0 .5px #0000000f; will-change:transform; }
+@media (prefers-color-scheme: dark) { .views .thumb { background:#3d3d41; box-shadow:0 2px 6px #00000066, inset 0 .5px 0 #ffffff17; } }
+.views[data-v="board"] .thumb { transform:translateX(100%); }
+.views button { position:relative; z-index:1; flex:1; border:0; background:transparent; color:var(--dim); padding:5px 6px; border-radius:999px; font-size:13px; font-weight:600; transition:color .4s; -webkit-tap-highlight-color:transparent; }
+.pageout { position:fixed; inset:0; z-index:4; overflow:hidden; pointer-events:none; background:var(--bg); }
+.pageout > main { position:absolute; top:0; left:0; right:0; }
+.views button.on { color:var(--ink); }
+main { padding:calc(var(--head, 110px) + 10px) 12px calc(env(safe-area-inset-bottom) + 90px); }
+h3 { margin:16px 2px 8px; font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--dim); }
+.card { min-width:0; overflow:hidden; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:10px; }
+.meta { font-size:12px; color:var(--dim); margin-bottom:4px; display:flex; gap:6px; flex-wrap:wrap; }
+.meta a { color:var(--dim); min-width:0; overflow-wrap:anywhere; }
+.meta > * { min-width:0; }
+.tag { font-weight:700; color:var(--ink); }
+.text { word-wrap:break-word; overflow-wrap:anywhere; }
+.text p { margin:0 0 6px; } .text p:last-child { margin-bottom:0; }
+.text a { color:var(--blue); text-decoration:none; }
+.text code { background:var(--chip); padding:0 4px; border-radius:4px; font-size:13px; }
+.text pre { background:var(--chip); padding:8px; border-radius:8px; overflow-x:auto; font-size:12px; }
+.text ul { margin:4px 0; padding-left:18px; }
+.text table { border-collapse:collapse; font-size:13px; display:block; overflow-x:auto; margin:4px 0; }
+.text td,.text th { border:1px solid var(--line); padding:3px 6px; vertical-align:top; }
+.files { font-size:13px; color:var(--dim); margin-top:6px; }
+.warn { font-size:13px; color:var(--orange); margin-top:6px; }
+.editbox { width:100%; box-sizing:border-box; min-height:120px; margin-top:6px; font:inherit; font-size:15px; color:inherit; background:var(--chip); border:1px solid var(--line); border-radius:10px; padding:8px 10px; resize:vertical; }
+.laterrow { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; align-items:center; }
+.laterrow input { font:inherit; font-size:15px; color:inherit; background:var(--chip); border:1px solid var(--line); border-radius:10px; padding:6px 8px; }
+.sendat { font-size:13px; color:var(--blue); margin-top:6px; display:flex; gap:8px; align-items:center; }
+.btns { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+.btn { border:1px solid var(--line); background:var(--chip); color:var(--ink); padding:8px 14px; border-radius:9px; font-size:15px; font-weight:600; text-decoration:none; }
+.btn.primary { background:var(--blue); border-color:var(--blue); color:#fff; }
+.btn.x { margin-left:auto; background:transparent; color:var(--dim); }
+.btn:disabled { opacity:.5; }
+.code { font:600 20px ui-monospace,Menlo,monospace; letter-spacing:.08em; margin-top:6px; }
+details { background:var(--card); border:1px solid var(--line); border-radius:12px; margin-bottom:8px; }
+summary { padding:10px 12px; font-weight:600; list-style:none; }
+summary::-webkit-details-marker { display:none; }
+summary .n { color:var(--dim); font-weight:400; margin-left:6px; }
+details .body { padding:0 12px 10px; }
+details .item { padding:7px 0; border-top:1px solid var(--line); }
+.empty { color:var(--dim); padding:6px 2px 4px; }
+.small { font-size:12px; color:var(--dim); }
+.msg { margin:6px 0; display:flex; }
+.msg > div { max-width:84%; min-width:0; }
+.msg.you > div { max-width:78%; margin-left:auto; display:flex; flex-direction:column; align-items:flex-end; }
+.msg.ai > div { max-width:100%; width:100%; }
+.msg.ai .bubble { background:transparent; border:0; padding:2px 2px 0; border-radius:0; }
+.msg > div > .bubble { max-width:100%; }
+.msg.you { justify-content:flex-end; }
+.msg.ai { justify-content:flex-start; }
+.msg.you .time { justify-content:flex-end; }
+.msg.turn { margin-top:18px; }
+.msg.ai.mid .bubble { color:var(--dim); }
+.msg.ai.final .bubble { background:var(--card); border:.5px solid var(--line); border-radius:14px; padding:9px 12px; box-shadow:0 1px 2px #0000000d; }
+.msg.ai.final .time { padding-left:4px; }
+.bubble { max-width:84%; padding:8px 11px; border-radius:14px; background:var(--card); border:1px solid var(--line); }
+.msg.you .bubble { background:var(--blue); color:#fff; border-color:var(--blue); }
+body[data-bubble] .msg.you .bubble { background:var(--bubble); border-color:var(--bubble); }
+.msg.you .bubble a { color:#fff; text-decoration:underline; }
+.msg.auto { font-size:12px; color:var(--dim); }
+.msg.auto details { border:0; background:transparent; margin:0; width:100%; }
+.msg.auto summary { padding:2px 0; font-weight:400; }
+.msg.ai.quiet .bubble { background:transparent; color:var(--dim); font-size:14px; }
+.msg.auto details.round { border:0; border-top:1px solid var(--line); border-radius:0; }
+.msg.auto details.round summary { padding:5px 0; }
+.msg.auto .item.text { color:var(--ink); font-size:14px; padding:4px 0 8px; border:0; white-space:normal; }
+.msg.auto .item { padding:3px 0; border-top:1px solid var(--line); white-space:pre-wrap; overflow-wrap:anywhere; }
+.msg .paste { margin-top:6px; background:#ffffff22; border:0; border-radius:8px; }
+.msg .paste summary { padding:4px 8px; font-size:13px; }
+.msg .paste pre { margin:0; padding:4px 8px 8px; white-space:pre-wrap; font-size:12px; max-height:300px; overflow:auto; }
+.day { text-align:center; font-size:12px; color:var(--dim); margin:14px 0 4px; }
+.msg .time { font-size:11px; line-height:14px; color:var(--dim); margin-top:3px; display:flex; align-items:center; gap:4px; }
+.msg.you .time { color:var(--dim); }
+.composer[hidden] { display:none; }
+.composer { position:fixed; left:0; right:0; bottom:0; background:var(--bg); border-top:1px solid var(--line); padding:8px 10px calc(env(safe-area-inset-bottom) + 8px); display:flex; gap:8px; align-items:flex-end; }
+body.kb .composer { padding-bottom:14px; }
+.replybar { position:absolute; left:0; right:0; bottom:100%; display:flex; align-items:center; gap:8px; padding:7px 6px 7px 12px; background:var(--bg); border-top:1px solid var(--line); }
+.replybar[hidden] { display:none; }
+.replybar .rq { flex:1; min-width:0; border-left:3px solid var(--blue); padding:1px 0 1px 8px; }
+.replybar .rw { font-size:12px; font-weight:600; color:var(--blue); }
+.replybar .rt { font-size:13px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.replybar .rx { background:none; border:0; color:var(--dim); padding:8px; display:flex; }
+.replybar .rx .ic { width:14px; height:14px; }
+body.replying .thinkbar { bottom:calc(100% + 47px); }
+.composer .jump { position:absolute; right:12px; bottom:calc(100% + 12px); width:40px; height:40px; padding:0; border-radius:50%; border:1px solid var(--line); background:var(--card); color:var(--ink); display:flex; align-items:center; justify-content:center; box-shadow:0 2px 10px rgba(0,0,0,.18); }
+.composer .jump[hidden] { display:none; }
+.jump .ic { width:20px; height:20px; }
+.jump .jn { position:absolute; top:-5px; left:-5px; min-width:18px; height:18px; border-radius:9px; padding:0 5px; background:var(--blue); color:#fff; font-size:11px; font-weight:700; line-height:18px; text-align:center; }
+.jump .jn[hidden] { display:none; }
+body.busy .composer .jump { bottom:calc(100% + 48px); }
+body.replying .composer .jump { bottom:calc(100% + 59px); }
+body.busy.replying .composer .jump { bottom:calc(100% + 95px); }
+.sleepbox { border-top:1px solid var(--line); margin-top:11px; padding-top:14px; }
+.lbl.sect { border-top:1px solid var(--line); margin:14px 0 6px; padding:11px 2px 0; }
+.btn[data-tune="sleep"] { display:flex; width:max-content; margin:0 auto; }
+.hint.mid { text-align:center; }
+.mac-row { display:flex; align-items:center; gap:8px; margin:6px 2px; font-size:14px; }
+.mac-row .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mac-row .dim { color:var(--dim); font-size:12px; flex:none; }
+.mac-temp { display:flex; align-items:center; gap:8px; margin:4px 2px 8px; font-size:14px; }
+.mac-temp .pill { font-size:12px; font-weight:600; padding:2px 8px; border-radius:9px; background:var(--chip); }
+.mac-temp .pill.warm { background:#f5a62333; color:#b86e00; }
+.mac-temp .pill.hot { background:#e5484d33; color:#c4232a; }
+.msg { position:relative; }
+.note { font-size:13px; color:var(--dim); margin:2px 2px 12px; }
+.swipe-ic { position:absolute; left:2px; top:50%; transform:translateY(-50%) scale(.8); width:28px; height:28px; border-radius:50%; background:var(--chip); color:var(--ink); display:flex; align-items:center; justify-content:center; opacity:0; pointer-events:none; transition:opacity .15s; }
+.swipe-ic .ic { width:15px; height:15px; }
+.bubble blockquote { margin:2px 0 6px; padding:4px 8px; border-left:3px solid var(--blue); background:var(--chip); border-radius:6px; font-size:13px; color:var(--dim); display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.msg.you .bubble blockquote { background:#ffffff26; border-left-color:#ffffffb3; color:#ffffffe0; }
+.bubble blockquote.open { display:block; -webkit-line-clamp:unset; }
+.composer textarea { flex:1; resize:none; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:18px; padding:9px 13px; font-family:inherit; font-size:16px; line-height:1.3; max-height:140px; }
+.composer button { border:0; background:var(--blue); color:#fff; border-radius:18px; padding:9px 16px; font-weight:700; font-size:15px; }
+.state { font-size:12px; color:var(--dim); text-align:center; margin:6px 0 2px; }
+.thinking { display:flex; gap:10px; align-items:flex-start; margin:16px 2px 6px; }
+.thinking .spin { color:var(--orange); font-size:19px; width:20px; text-align:center; line-height:22px; flex:none; }
+.thinkbar .verb { font-weight:600; background:linear-gradient(90deg, var(--dim) 0%, var(--dim) 38%, var(--ink) 50%, var(--dim) 62%, var(--dim) 100%);
+  background-size:260% 100%; -webkit-background-clip:text; background-clip:text; color:transparent; animation:shimmer 3.4s linear infinite; }
+@keyframes shimmer { from { background-position:100% 0 } to { background-position:-160% 0 } }
+.thinking .el { color:var(--dim); font-size:12px; margin-left:8px; font-variant-numeric:tabular-nums; }
+.thinking .act { font-size:13px; color:var(--dim); margin-top:3px; overflow-wrap:anywhere; animation:rise .35s ease-out; }
+@keyframes rise { from { opacity:0; transform:translateY(3px) } to { opacity:1; transform:none } }
+.dot.busy { animation:pulse 2.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity:.45 } }
+.ic { width:1em; height:1em; vertical-align:-.15em; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+.ic.tick1 { width:13px; height:13px; } .ic.tick2 { width:18px; height:13px; }
+.btn.x .ic { width:16px; height:16px; vertical-align:-3px; }
+.msg.auto summary .ic, .act .ic { width:13px; height:13px; margin-right:3px; vertical-align:-2px; }
+.paste summary .ic { width:14px; height:14px; margin-right:4px; vertical-align:-2px; }
+.files .ic { margin-right:3px; }
+.spark { width:16px; height:16px; display:block; flex:none; fill:none; stroke:var(--orange); stroke-width:2.6; stroke-linecap:round; animation:spin 4.5s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg) } }
+.btn.sending::before { content:''; display:inline-block; width:11px; height:11px; margin-right:6px; vertical-align:-1px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:spin .8s linear infinite; }
+.ph { width:7px; height:10px; display:block; flex:none; position:relative; top:.5px; }
+.tk { display:flex; align-items:center; color:var(--dim); }
+.tk .ic { display:block; }
+.tk.read { color:#53bdeb; }
+.thinkbar { position:absolute; left:0; right:0; bottom:100%; display:flex; align-items:center; gap:8px; padding:7px 14px;
+  background:var(--bg); border-top:1px solid var(--line); font-size:14px; white-space:nowrap; overflow:hidden; }
+.thinkbar[hidden] { display:none; }
+.thinkbar .el { color:var(--dim); font-size:12px; font-variant-numeric:tabular-nums; flex:none; }
+.thinkbar .actw { display:flex; align-items:center; gap:4px; min-width:0; flex:1; color:var(--dim); font-size:13px; }
+.thinkbar .actw[hidden] { display:none; }
+.thinkbar .actw .ic { width:13px; height:13px; flex:none; }
+.thinkbar #act { overflow:hidden; text-overflow:ellipsis; transition:opacity .25s; }
+body.busy main { padding-bottom:calc(env(safe-area-inset-bottom) + 128px); }
+#toast { position:fixed; left:50%; transform:translateX(-50%); bottom:calc(env(safe-area-inset-bottom) + 80px); background:var(--ink); color:var(--bg); padding:9px 14px; border-radius:10px; font-size:14px; max-width:90%; opacity:0; transition:opacity .2s; pointer-events:none; z-index:9; }
+#toast.show { opacity:.95; }
+</style>
+</head>
+<body>
+<header>
+  <div class="row top"><div class="side left"><span class="mdot" id="mdot"></span></div><div class="jobs" id="jobs"></div><div class="side right"><div class="mac" id="mac"></div><button class="tunebtn" id="tunebtn" hidden></button></div></div>
+  <div class="views" id="views"><span class="thumb"></span><button id="v-chat">Chat<span class="nb" hidden></span></button><button id="v-board" class="on">Board<span class="badge" hidden></span></button></div>
+</header>
+<main id="main"></main>
+<div class="composer" id="composer" hidden>
+  <div class="thinkbar" id="thinking" hidden><span id="spin"></span><span class="verb" id="verb"></span><span class="el" id="el"></span><span class="actw" id="actw" hidden><span id="arr"></span><span id="act"></span></span></div>
+  <button class="jump" id="jump" hidden aria-label="Jump to the newest message"><span class="jn" id="jn" hidden></span></button>
+  <div class="replybar" id="replybar" hidden><div class="rq"><div class="rw" id="rw"></div><div class="rt" id="rt"></div></div><button class="rx" id="rx" aria-label="Cancel reply"></button></div>
+  <textarea id="input" rows="1" placeholder="Message" autocomplete="off" name="msg-body"></textarea>
+  <button id="send" aria-label="Send"></button>
+</div>
+<div id="sheet" hidden><div class="sheetin" id="sheetin"></div></div>
+<div id="toast"></div>
+<script>
+const $ = s => document.querySelector(s)
+const headH = () => document.documentElement.style.setProperty('--head', document.querySelector('header').offsetHeight + 'px')
+new ResizeObserver(headH).observe(document.querySelector('header')); addEventListener('load', headH)
+if (window.visualViewport) { const vv = visualViewport, fit = () => { $('#composer').style.bottom = Math.max(0, innerHeight - vv.height - vv.offsetTop) + 'px' }; vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit) }
+const S = { mode: '', draft: {}, cb: {}, hiding: new Set(), sending: new Set(), pending: {}, act: {}, turnMs: {}, busySince: {}, jobs: [], job: new URLSearchParams(location.search).get('job') || localStorage.job || '', view: new URLSearchParams(location.search).get('view') || localStorage.view || 'board', chat: {}, since: {}, at: '', fail: 0, seenMs: JSON.parse(localStorage.seenMs || '{}') }
+S.pref = S.view
+// a chat-only job has no Board/Chat switch; the others keep the last choice
+function setView() { const j = job(), v = j && j.chat_only ? 'chat' : S.pref, changed = v !== S.view; S.view = v; document.body.dataset.job = j ? j.id : ''; if (j && j.bubble) { document.body.dataset.bubble = '1'; document.body.style.setProperty('--bubble', j.bubble) } else { delete document.body.dataset.bubble }; $('#views').hidden = !!(j && j.chat_only); return changed }
+
+// MARK: text helpers (the board's own conversions)
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+function inline(s) {
+  return esc(s)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, '$1<a href="$2" target="_blank" rel="noopener">$2</a>')
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+}
+function md(text) {
+  const out = [], lines = String(text || '').split('\n')
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i]
+    if (/^```/.test(l)) { const buf = []; i++; while (i < lines.length && !/^```/.test(lines[i])) buf.push(lines[i++]); out.push(`<pre>${esc(buf.join('\n'))}</pre>`); continue }
+    if (/^\s*\|.*\|\s*$/.test(l)) {
+      const rows = []; while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(lines[i++]); i--
+      const cells = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim())
+      out.push('<table>' + rows.filter(r => !/^\s*\|[\s:|-]+\|\s*$/.test(r)).map((r, n) => '<tr>' + cells(r).map(c => n === 0 ? `<th>${inline(c)}</th>` : `<td>${inline(c)}</td>`).join('') + '</tr>').join('') + '</table>')
+      continue
+    }
+    if (/^>\s?/.test(l)) { const buf = []; while (i < lines.length && /^>\s?/.test(lines[i])) buf.push(lines[i++].replace(/^>\s?/, '')); i--; out.push(`<blockquote>${buf.map(inline).join('<br>')}</blockquote>`); continue }
+    if (/^\s*([-*•]|\d+\.)\s+/.test(l)) {
+      const items = []; while (i < lines.length && /^\s*([-*•]|\d+\.)\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*([-*•]|\d+\.)\s+/, '')); i--
+      out.push('<ul>' + items.map(t => `<li>${inline(t)}</li>`).join('') + '</ul>'); continue
+    }
+    if (/^#{1,4}\s/.test(l)) { out.push(`<p><b>${inline(l.replace(/^#+\s/, ''))}</b></p>`); continue }
+    if (l.trim() === '') continue
+    out.push(`<p>${inline(l)}</p>`)
+  }
+  return out.join('')
+}
+const bulletise = t => t.replace(/^(- |\d+\. )/gm, '• ')
+const asHtml = t => t.split('\n\n').map(p => `<p>${p.split('\n').map(l => esc(l).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')).join('<br>')}</p>`).join('')
+const asPlain = t => t.replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, l, u) => /^(#\d+|[A-Z][A-Z0-9]+-\d+)$/.test(l) ? u : `${l} (${u})`)
+const asMarkdown = t => t.replace(/^•\s+/gm, '- ')
+
+function toast(msg, ms = 2600) { const t = $('#toast'); t.textContent = msg; t.classList.remove('live'); t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms) }
+function undoToast(msg, ms, onUndo) {
+  const t = $('#toast'); t.innerHTML = `${esc(msg)}<button class="undo">Undo</button>`; t.classList.add('show', 'live'); clearTimeout(t._h)
+  t._h = setTimeout(() => t.classList.remove('show', 'live'), ms)
+  t.querySelector('.undo').onclick = () => { onUndo(); clearTimeout(t._h); t.classList.remove('show', 'live') }
+}
+const ago = s => { if (!s) return ''; const d = (Date.now() - Date.parse(s.replace(' ', 'T') + 'Z')) / 60000; return d < 1 ? 'now' : d < 60 ? `${Math.round(d)}m ago` : d < 1440 ? `${Math.round(d / 60)}h ago` : `${Math.round(d / 1440)}d ago` }
+
+// MARK: server
+async function api(path, body, ms) {
+  const r = await fetch(path, { ...(body ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Laptop': '1' }, body: JSON.stringify(body) } : {}), ...(ms ? { signal: AbortSignal.timeout(ms) } : {}) })
+  if (!r.ok) throw new Error(`${r.status}`)
+  return r.json()
+}
+async function act(body, btn) {
+  if (btn) btn.disabled = true
+  // a send takes a few seconds: the card shows Sending… until it is done, so one press is enough
+  const sendId = body.action === 'send' ? body.id : ''
+  if (sendId) { S.sending.add(sendId); if (btn) { btn.classList.add('sending'); btn.textContent = 'Sending…' } }
+  try {
+    const r = await api('/api/action', { job: S.job, ...body })
+    toast(r.message || (r.ok ? 'Done' : 'Failed'), r.ok ? 2600 : 7000)
+  } catch (e) { toast('The Mac did not answer: ' + e.message, 5000) }
+  if (sendId) S.sending.delete(sendId)
+  await refresh()
+}
+const IN_APP = /iPhone|iPad/.test(navigator.userAgent) && !/Safari\//.test(navigator.userAgent)
+// in the app, window.open after the copy's await is dropped (the tap no longer counts); a plain navigation
+// goes to the app's link handler, which hands Slack links to Slack
+function openUrl(u) { if (!u) return; if (IN_APP) location.href = u; else window.open(u, '_blank') }
+// the app's clipboard bridge (read: every kind on it, base64; write: items of kind -> base64), absent in a browser
+const PB = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pb
+function splitMentions(text) {
+  const NAME = "@([A-Z][\\w'.-]*(?: [A-Z][\\w'.-]*)?)"
+  const lead = new RegExp(`^((?:${NAME}[ ,]*)+)`).exec(text)
+  const names = lead ? [...lead[1].matchAll(new RegExp(NAME, 'g'))].map(x => x[1]) : []
+  const body = lead ? text.slice(lead[1].length) : text
+  return { names, body }
+}
+// Slack's own clipboard HTML marks a mention with data-stringify-*; Slack reads it back as a real @ on paste
+let USERS = {}
+fetch('/slack_users.json').then(r => r.json()).then(u => { USERS = u }).catch(() => {})
+function slackMentions(html) {
+  const names = Object.keys(USERS).sort((a, b) => b.length - a.length)
+  if (!names.length) return html
+  const re = new RegExp('@(' + names.map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\w])', 'g')
+  return html.replace(re, (_, n) => {
+    const [id, label] = USERS[n], team = 'https://' + (SITE.slack.domain || 'app.slack.com') + '/team/' + id
+    return `<a href="${team}" data-stringify-type="mention" data-stringify-id="${id}" data-stringify-label="@${label}" data-member-id="${id}" data-member-label="@${label}" class="c-link c-member_slug c-member_slug--link">@${label}</a>`
+  })
+}
+// Slack on iPhone pastes a real @ only from its own clipboard kind: a JSON record of spans (text, member
+// mention by user id, link), the shape Slack itself copies from its message box
+// this laptop's Slack workspace and first job, from its config.json
+let SITE = { slack: {}, default_job: '' }
+async function loadUsers() { try { USERS = await (await fetch('/slack_users.json')).json() } catch (e) {} }
+function slackRecord(text) {
+  const names = Object.keys(USERS).sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  const re = new RegExp(`@(${names.join('|') || '[^\\s\\S]'})(?![\\w])|\\[([^\\]]+)\\]\\(([^)]+)\\)|\`([^\`]+)\``, 'g')
+  const spans = [], acts = [], run = s => s && spans.push({ text: { _0: [{ attributesOverride: {}, text: s }] } })
+  let at = 0, m, buf = ''
+  while ((m = re.exec(text))) {
+    buf += text.slice(at, m.index); at = re.lastIndex
+    if (m[4] !== undefined) { buf += m[4]; continue }
+    run(buf); buf = ''
+    if (m[1] !== undefined) {
+      const [id, label] = USERS[m[1]]
+      spans.push({ memberMention: { isOutOfChannel: false, _0: { attributesOverride: {}, text: label }, isHidden: false, shouldIncludePrefix: true, isSelf: false, tsid: id, renderAsRawText: false } })
+      acts.push({ userMention: { _0: { id, voiceoverText: label } } })
+    } else {
+      spans.push({ link: { _1: [{ attributesOverride: { isUnderlined: true }, text: m[2] }], _0: m[3], slugifyInstruction: { resolved: {} } } })
+      acts.push({ link: { _0: { id: m[3], voiceoverText: m[2] } } })
+    }
+  }
+  run(buf + text.slice(at))
+  return JSON.stringify({ orgOrTeamId: SITE.slack.team || '', text: { highlightKeywords: [], accessibilityActions: acts, blocks: [{ default: { alignment: { alignment: 0 }, attributesOverride: {}, spans } }] } })
+}
+const b64 = s => { const u = new TextEncoder().encode(s); let b = ''; for (const x of u) b += String.fromCharCode(x); return btoa(b) }
+// in the app: Slack's own kind next to plain text and HTML, written by the app itself
+async function copySlackNative(text) {
+  await loadUsers()
+  const t = bulletise(text)
+  await PB.postMessage({ op: 'write', items: [{ 'public.utf8-plain-text': b64(asPlain(t)), 'public.html': b64(asHtml(t)), 'com.slack.slack.textDataRecordType': b64(slackRecord(t)) }] })
+  return true
+}
+async function copyRich(text, github, slack) {
+  if (slack && PB) { try { return await copySlackNative(text) } catch (e) { /* the page's own copy below */ } }
+  const t = bulletise(text)
+  const plain = github ? asMarkdown(t) : asPlain(t)
+  try {
+    if (window.ClipboardItem && !github) {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([slack ? slackMentions(asHtml(t)) : asHtml(t)], { type: 'text/html' }), 'text/plain': new Blob([plain], { type: 'text/plain' }) })])
+    } else await navigator.clipboard.writeText(plain)
+    return true
+  } catch (e) {
+    try { await navigator.clipboard.writeText(plain); return true } catch (e2) { toast('Copy failed: ' + e2.message, 5000); return false }
+  }
+}
+
+// MARK: drawing
+const job = () => S.jobs.find(j => j.id === S.job) || S.jobs[0]
+function count(j) { return j.needs.length }
+// model and effort: the pick, else what its last request used, else the session's own (Opus, high)
+const MODEL_NAME = m => /sonnet/i.test(m) ? 'Sonnet' : /haiku/i.test(m) ? 'Haiku' : /fable/i.test(m) ? 'Fable' : 'Opus'
+const EFFORTS = [['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['xhigh', 'Extra high'], ['max', 'Max']]
+function tuneNow(j) { const t = j.tune || {}; return { model: t.model ? 'sonnet' : (t.now_model || 'opus'), effort: t.effort || t.now_effort || 'high' } }
+function tuneLabel(j) { const n = tuneNow(j); return (EFFORTS.find(e => e[0] === n.effort) || [0, n.effort])[1] }
+function usageHtml(t) {
+  const name = { five_hour: 'Session (5 h)', seven_day: 'Week' }
+  const when = iso => { if (!iso) return ''; const d = new Date(iso), days = (d - Date.now()) / 864e5
+    return 'resets ' + (days > 1 ? d.toLocaleDateString([], { weekday: 'short' }) + ' ' : '') + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }
+  const bar = (label, pct, note) => `<div class="use"><div class="ut"><span>${label}</span><b>${Math.round(pct)}%</b></div><div class="ub"><i style="width:${Math.min(100, pct)}%" class="${pct >= 90 ? 'hot' : pct >= 70 ? 'warm' : ''}"></i></div>${note ? `<div class="un">${note}</div>` : ''}</div>`
+  const rows = (S.limits || []).map(w => bar(name[w.kind] || w.kind, w.pct, when(w.resets)))
+  if (t.context != null) rows.push(bar('This chat\'s context', t.context, ''))
+  return rows.length ? `<div class="lbl sect">Usage</div>${rows.join('')}` : '<div class="lbl sect">Usage</div><p class="hint">Shows after the next request.</p>'
+}
+function drawSheet() {
+  const j = job(); if (!j) return
+  const t = j.tune || {}, n = tuneNow(j)
+  const seg = EFFORTS.map(([v, l]) => `<button class="${v === n.effort ? 'on' : ''}" data-tune="effort" data-v="${v}">${l}</button>`).join('')
+  $('#sheetin').innerHTML = `<div class="sh"><b>${esc(j.label)}</b><span class="shm">${MODEL_NAME(n.model)} · ${esc(tuneLabel(j))}</span><button class="btn x" data-tune="close" aria-label="Close">${I.x}</button></div>
+    <div class="lbl">Effort</div><div class="seg">${seg}</div>
+    ${usageHtml(t)}
+    <div class="lbl sect">Mac</div>${heatHtml()}<div class="sleepbox"><button class="btn sm" data-tune="sleep">${I.moon}Sleep now</button></div>`
+}
+// heat.json, written each minute on the Mac: battery temperature, anything burning CPU for 10+ min, and things Claude sessions left running
+function heatHtml() {
+  const h = (S.mac || {}).heat
+  if (!h || !h.at) return ''
+  const word = { cool: 'Cool', warm: 'Warm', hot: 'Hot' }[h.level] || 'Cool'
+  const row = (p, what) => `<div class="mac-row"><span class="nm">${esc(p.name)}</span><span class="dim">${what}</span>${p.stop ? `<button class="btn sm" data-tune="stop" data-v="${p.pid}" data-n="${esc(p.name)}">${I.stop}Stop</button>` : ''}</div>`
+  const hot = (h.hot || []).map(p => row(p, `${p.cpu}% for ${p.minutes} min`)).join('')
+  const left = (h.leftovers || []).map(p => row(p, `left running ${p.hours} h`)).join('')
+  const note = hot || left ? '' : '<p class="hint mid" style="margin-top:0">Nothing is running hot or left over.</p>'
+  return `<div class="mac-temp"><span>Battery ${h.battery_c == null ? '?' : Math.round(h.battery_c) + '°C'}</span><span class="pill ${h.level}">${word}</span></div>${heatChart(h)}${hot}${left}${note}`
+}
+// the last 24 h, a reading a minute (fetched when heat.json changes), a break where the Mac slept, the red dashed line is "hot" (40°C)
+async function loadHeatDay(at) {
+  if (S.heatDayAt === at || S.heatDayBusy) return
+  S.heatDayBusy = true
+  try { const r = await (await fetch('/api/heat-day')).json(); S.heatDay = r.points || []; S.heatDayAt = at } catch (e) {}
+  S.heatDayBusy = false
+  if (!$('#sheet').hidden && !document.querySelector('.mac-row[hidden]')) drawSheet()
+}
+const HC = { W: 340, H: 104, L: 24, R: 6, T: 8, B: 16 }
+function heatChart(h) {
+  if (S.heatDayAt !== h.at) loadHeatDay(h.at)
+  const pts = S.heatDay || []; if (!pts.length) return ''
+  const { W, H, L, R, T, B } = HC, now = Date.now() / 1000, x0 = now - 86400, temps = pts.map(p => p[1])
+  const lo = Math.floor(Math.min(25, ...temps) / 5) * 5, hi = Math.ceil(Math.max(42, ...temps) / 5) * 5
+  const X = t => L + (t - x0) / 86400 * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B)
+  let g = ''
+  for (let v = lo; v <= hi; v += 5) if (v !== 40) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="hg"/><text x="${L - 4}" y="${Y(v) + 3}" class="hy">${v}°</text>`
+  g += `<line x1="${L}" x2="${W - R}" y1="${Y(40)}" y2="${Y(40)}" class="hhot"/><text x="${L - 4}" y="${Y(40) + 3}" class="hy hyh">40°</text>`
+  for (let t = Math.ceil(x0 / 3600) * 3600; t < now; t += 3600) {
+    const hr = new Date(t * 1000).getHours()
+    if (hr % 6 === 0) g += `<text x="${X(t)}" y="${H - 3}" class="hx">${String(hr).padStart(2, '0')}:00</text>`
+  }
+  let seg = [], marks = ''
+  const P = p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`
+  const flush = () => { if (seg.length > 1) marks += `<polyline points="${seg.map(P).join(' ')}" class="hl"/>`; else if (seg.length) marks += `<circle cx="${X(seg[0][0])}" cy="${Y(seg[0][1])}" r="2.5" class="hd"/>`; seg = [] }
+  pts.forEach((p, i) => { if (i && p[0] - pts[i - 1][0] > 300) flush(); seg.push(p) }); flush()
+  const peak = pts.reduce((a, p) => (p[1] > a[1] ? p : a), pts[0]), last = pts[pts.length - 1]
+  S.heatPts = pts
+  return `<svg class="hchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Battery temperature, last 24 hours">${g}${marks}<g class="hcur" hidden></g></svg>
+    <p class="hint mid" style="margin:0 2px 6px">${last[1].toFixed(1)}°C at ${hhmm(last[0] * 1000)} · peak ${peak[1].toFixed(1)}°C at ${hhmm(peak[0] * 1000)}</p>`
+}
+// touching the chart shows the reading under the finger
+function heatTouch(e) {
+  const svg = e.target.closest && e.target.closest('.hchart'), pts = S.heatPts || []; if (!svg || !pts.length) return
+  const { W, H, L, R, T, B } = HC, r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * W
+  const now = Date.now() / 1000, x0 = now - 86400, t = x0 + (sx - L) / (W - L - R) * 86400
+  const p = pts.reduce((a, q) => (Math.abs(q[0] - t) < Math.abs(a[0] - t) ? q : a), pts[0])
+  const temps = pts.map(q => q[1]), lo = Math.floor(Math.min(25, ...temps) / 5) * 5, hi = Math.ceil(Math.max(42, ...temps) / 5) * 5
+  const x = L + (p[0] - x0) / 86400 * (W - L - R), y = T + (hi - p[1]) / (hi - lo) * (H - T - B)
+  const label = `${hhmm(p[0] * 1000)} · ${p[1].toFixed(1)}°C`, tx = Math.min(Math.max(x, L + 40), W - R - 40)
+  const cur = svg.querySelector('.hcur')
+  cur.innerHTML = `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}"/><circle cx="${x}" cy="${y}" r="3.5"/><text x="${tx}" y="${T + 1}" text-anchor="middle">${label}</text>`
+  cur.hidden = false; clearTimeout(S.heatHide); S.heatHide = setTimeout(() => { cur.hidden = true }, 2500)
+}
+document.addEventListener('pointerdown', heatTouch); document.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') heatTouch(e) })
+function macWakeText() {
+  const m = S.mac || {}, w = (m.wake || '').match(/at\s+(\d{1,2}):(\d{2})\s*(AM|PM)?\s*(.*)$/i)
+  let when = ''
+  if (w) { let h = +w[1]; if (w[3]) h = (h % 12) + (/pm/i.test(w[3]) ? 12 : 0); when = `${String(h).padStart(2, '0')}:${w[2]}${/weekdays/i.test(w[4]) ? ' on weekdays' : /weekends/i.test(w[4]) ? ' on weekends' : ' every day'}` }
+  const wake = when ? `Wakes at ${when}.` : 'No wake-up set.'
+  return `${wake}${m.charger === false ? ' On battery.' : ''}`
+}
+// replies not seen yet: AI lines (not the automatic rounds) after his last message and after he last had that chat open
+function unreadN(j) {
+  const lines = S.chat[j.id] || []
+  let from = S.seenMs[j.id] || 0
+  for (const m of lines) if (m.role === 'you' && m.ms > from) from = m.ms
+  return lines.filter(m => m.role === 'ai' && !m.quiet && m.ms > from).length
+}
+// board items not seen yet: ids that were not on the board the last time it was open for that job (first visit counts as seen)
+S.seenNeeds = JSON.parse(localStorage.seenNeeds || '{}')
+function newNeeds(j) { const s = S.seenNeeds[j.id]; return s ? j.needs.filter(n => !s.includes(n.id)).length : 0 }
+function markNeedsSeen() {
+  const cur = job(); let ch = false
+  for (const j of S.jobs) {
+    if (!(cur && j.id === cur.id && S.view === 'board' && !document.hidden) && S.seenNeeds[j.id]) continue
+    const ids = j.needs.map(n => n.id)
+    if (JSON.stringify(ids) !== JSON.stringify(S.seenNeeds[j.id])) { S.seenNeeds[j.id] = ids; ch = true }
+  }
+  if (ch) localStorage.seenNeeds = JSON.stringify(S.seenNeeds)
+}
+function drawHeader() {
+  const box = $('#jobs')
+  markNeedsSeen()
+  if (!box.querySelector('.jthumb')) box.insertAdjacentHTML('afterbegin', '<span class="jthumb"></span>')
+  for (const j of S.jobs) {
+    let b = box.querySelector(`[data-job="${CSS.escape(j.id)}"]`)
+    if (!b) { b = document.createElement('button'); b.className = 'job'; b.dataset.job = j.id; b.innerHTML = `<span class="jl"></span><span class="nb" hidden></span><span class="badge" hidden></span><span class="jspin" hidden>${I.spark}</span>`; box.appendChild(b) }
+    b.classList.toggle('on', j.id === S.job)
+    b.querySelector('.jspin').hidden = !(S.fail <= 1 && j.chat.online && j.chat.busy)
+    const jl = b.querySelector('.jl'), ic = j.icon && 'huge'
+    if (ic && ICONS[ic]) { if (jl.dataset.ic !== ic) { jl.innerHTML = ICONS[ic]; jl.dataset.ic = ic } } else jl.textContent = j.label
+    b.setAttribute('aria-label', j.label); b.title = j.label
+    const bg = b.querySelector('.badge'); bg.hidden = !newNeeds(j); bg.textContent = ''; bg.classList.add('odot')
+    const u = j.id === S.job && S.view === 'chat' ? 0 : unreadN(j), nb = b.querySelector('.nb'); nb.hidden = !u || j.chat.busy; nb.textContent = ''; nb.classList.add('udot')
+  }
+  const u = S.view === 'board' && job() ? unreadN(job()) : 0, cb = $('#v-chat .nb'); cb.hidden = !u || job().chat.busy; cb.textContent = ''; cb.classList.add('udot')
+  const bn = job() ? count(job()) : 0, vb = $('#v-board .badge'); vb.hidden = !bn; vb.textContent = bn
+  for (const b of [...box.querySelectorAll('.job')]) if (!S.jobs.some(j => j.id === b.dataset.job)) b.remove()
+  placeJobThumb()
+  const j = job()
+  const md = $('#mdot'); md.classList.toggle('up', !S.checking && !!S.at && S.fail === 0); md.classList.toggle('down', !S.checking && S.fail > 1)
+  const st = S.fail <= 1 && j && !j.chat.online ? '<span class="dot"></span>session off' : ''
+  $('#mac').innerHTML = st
+  const tb = $('#tunebtn'); tb.hidden = !j; if (j) tb.textContent = tuneLabel(j)
+  const lv = ((S.mac || {}).heat || {}).level; tb.classList.toggle('warm', lv === 'warm'); tb.classList.toggle('hot', lv === 'hot')
+  if (!$('#sheet').hidden) drawSheet()
+  $('#v-board').classList.toggle('on', S.view === 'board'); $('#v-chat').classList.toggle('on', S.view === 'chat'); $('#views').dataset.v = S.view
+  $('#composer').hidden = S.view !== 'chat'
+}
+// Chat sits left of Board: the bubble and both pages move together, like a pager
+const PAGE = { dur: 420, ease: 'cubic-bezier(.32,.72,0,1)' }
+let endPaging = null
+function switchView(to) {
+  if (endPaging) endPaging()
+  const from = S.view, dir = to === 'board' ? 1 : -1, t0 = performance.now()
+  S.scrollY = S.scrollY || {}; S.scrollY[from] = window.scrollY
+  // a frozen copy of the current page slides out while the real one is redrawn and slides in
+  const out = document.createElement('div'), copy = $('#main').cloneNode(true)
+  out.className = 'pageout'; copy.style.transform = `translateY(${-window.scrollY}px)`; out.append(copy)
+  if (!$('#composer').hidden) out.append($('#composer').cloneNode(true))
+  document.body.append(out)
+  S.pref = to; localStorage.view = to
+  draw(to === 'chat'); if (to === 'board') window.scrollTo(0, S.scrollY.board || 0)
+  const opt = { duration: PAGE.dur, easing: PAGE.ease }, from100 = [{ transform: `translateX(${dir * 100}%)` }, { transform: 'translateX(0)' }]
+  const thumb = $('#views .thumb'); thumb.getAnimations().forEach(a => a.cancel())
+  const anims = [
+    thumb.animate([{ transform: `translateX(${from === 'board' ? 100 : 0}%)` }, { transform: `translateX(${to === 'board' ? 100 : 0}%)` }], opt),
+    out.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-dir * 100}%)` }], opt),
+    $('#main').animate(from100, opt)
+  ]
+  if (to === 'chat') anims.push($('#composer').animate(from100, opt))
+  const end = () => { anims.forEach(a => a.finish()); out.remove(); if (endPaging === end) endPaging = null }
+  endPaging = end; anims[1].finished.then(end, end)
+}
+
+// the job bubble sits under the picked job and slides (and stretches) to the next one, like Chat/Board
+function placeJobThumb(from) {
+  const th = $('#jobs .jthumb'), b = $('#jobs .job.on'); if (!th || !b) return
+  const x = b.offsetLeft, w = b.offsetWidth
+  th.style.transform = `translateX(${x}px)`; th.style.width = `${w}px`
+  if (from) { th.getAnimations().forEach(a => a.cancel()); th.animate([{ transform: `translateX(${from.x}px)`, width: `${from.w}px` }, { transform: `translateX(${x}px)`, width: `${w}px` }], { duration: PAGE.dur, easing: PAGE.ease }) }
+}
+// the page moves with it, like a pager: the next job comes in from the side its tab is on
+function switchJob(id) {
+  if (id === S.job) return
+  if (endPaging) endPaging()
+  const ids = S.jobs.map(j => j.id), dir = ids.indexOf(id) > ids.indexOf(S.job) ? 1 : -1
+  const ob = $('#jobs .job.on'), from = ob && { x: ob.offsetLeft, w: ob.offsetWidth }
+  const out = document.createElement('div'), copy = $('#main').cloneNode(true)
+  out.className = 'pageout'; copy.style.transform = `translateY(${-window.scrollY}px)`; out.append(copy)
+  const chat = !$('#composer').hidden
+  if (chat) out.append($('#composer').cloneNode(true))
+  document.body.append(out)
+  S.job = id; localStorage.job = id; window.scrollTo(0, 0); draw(true)
+  placeJobThumb(from)
+  const opt = { duration: PAGE.dur, easing: PAGE.ease }, from100 = [{ transform: `translateX(${dir * 100}%)` }, { transform: 'translateX(0)' }]
+  const anims = [out.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-dir * 100}%)` }], opt), $('#main').animate(from100, opt)]
+  if (chat) anims.push($('#composer').animate(from100, opt))
+  const end = () => { anims.forEach(a => a.finish()); out.remove(); if (endPaging === end) endPaging = null }
+  endPaging = end; anims[0].finished.then(end, end)
+}
+
+// Later: the first workday at h:00 still ahead; weekends and Dec 25-26, Jan 1-2 skipped
+const HOLI = ['12-25', '12-26', '01-01', '01-02'], p2 = n => String(n).padStart(2, '0')
+const stampL = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`
+function nextWorkday(h) {
+  const d = new Date(); d.setHours(h, 0, 0, 0)
+  if (d <= new Date()) d.setDate(d.getDate() + 1)
+  while (d.getDay() === 0 || d.getDay() === 6 || HOLI.includes(`${p2(d.getMonth() + 1)}-${p2(d.getDate())}`)) d.setDate(d.getDate() + 1)
+  return stampL(d)
+}
+function laterLabel(at) {
+  const d = new Date(at.slice(0, 10) + 'T00:00'), t = new Date(); t.setHours(0, 0, 0, 0)
+  const n = Math.round((d - t) / 86400000)
+  return `${n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })} ${at.slice(11, 16)}`
+}
+function card(c) {
+  const link = (u, label) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(label)}</a>` : esc(label)
+  const x = `<button class="btn x" data-act="cancel" data-id="${esc(c.id)}" aria-label="Cancel">${I.x}</button>`
+  if (c.type === 'slack' || c.type === 'other' || c.type === 'github' || c.type === 'jira') {
+    const tag = { slack: 'Slack', jira: 'Jira', github: 'GitHub', other: 'Message' }[c.type]
+    let btns = ''
+    const allowed = (job() || {}).send || [], sendable = (c.type === 'jira' || c.type === 'github' || (c.type === 'slack' && !c.react)) && allowed.includes(c.type)
+    if (sendable) btns = (S.sending.has(c.id) ? `<button class="btn primary sending" disabled>Sending…</button>` : `<button class="btn primary" data-act="send" data-id="${esc(c.id)}">Send</button>`) + (c.type === 'github' ? `<button class="btn" data-copy="${esc(c.id)}">Copy + open</button>` : '')
+    else btns = `<button class="btn primary" data-copy="${esc(c.id)}">${c.react ? 'Open' : 'Copy + open'}</button><button class="btn" data-act="sent" data-id="${esc(c.id)}">${c.react ? 'Reacted' : 'Sent'}</button>`
+    const id = esc(c.id), canEdit = sendable && !S.sending.has(c.id)
+    if (canEdit && S.mode !== 'edit:' + c.id) btns += `<button class="btn" data-act="edit" data-id="${id}">Edit</button>`
+    if (canEdit && !c.sendAt && S.mode !== 'later:' + c.id) btns += `<button class="btn" data-act="later" data-id="${id}">Later</button>`
+    const body = S.mode === 'edit:' + c.id
+      ? `<textarea class="editbox" data-id="${id}">${esc(S.draft[c.id] ?? c.text)}</textarea><div class="btns"><button class="btn primary" data-act="editsave" data-id="${id}">Save</button><button class="btn" data-act="modex" data-id="${id}">Cancel</button></div>`
+      : `<div class="text">${c.react ? `React :${esc(c.react)}: on: ` : ''}${md(c.text)}</div>`
+    const later = S.mode === 'later:' + c.id
+      ? `<div class="laterrow"><input type="date" class="laterdate" value="${nextWorkday(9).slice(0, 10)}"><input type="time" class="latertime" value="09:00"></div><div class="btns"><button class="btn primary" data-act="laterpick" data-id="${id}">Schedule</button><button class="btn" data-act="modex" data-id="${id}">Cancel</button></div>`
+      : ''
+    const sendAt = c.sendAt ? `<div class="sendat">${I.clock}<span>Sends ${esc(laterLabel(c.sendAt))}</span><button class="btn sm" data-act="unlater" data-id="${id}">Unschedule</button></div>` : ''
+    const lerr = c.laterError ? `<div class="warn">Scheduled send failed: ${esc(c.laterError)}</div>` : ''
+    const files = c.files && c.files.length ? `<div class="files">${I.clip}${c.files.map(esc).join(', ')}</div>` : ''
+    const warn = c.unsent_files && c.unsent_files.length ? `<div class="warn">${c.unsent_files.map(esc).join(', ')} is in the ticket folder, but the text doesn't mention a file: not attached</div>` : ''
+    return `<div class="card"><div class="meta"><span class="tag">${tag}</span>${link(c.url, c.channel)}${c.when && c.when !== 'Now' && !c.when.startsWith('--') ? `<span>· ${esc(c.when)}</span>` : ''}</div>${body}${later}${sendAt}${lerr}${files}${warn}<div class="btns">${btns}${x}</div></div>`
+  }
+  if (c.type === 'transition') return `<div class="card"><div class="meta"><span class="tag">User validation → Peer Review</span>${link(c.url, c.key)}</div><div class="text"><p>${esc(c.summary)}</p><p class="small">${esc(c.who)}${c.when ? ' · ' + esc(c.when) : ''}: “${esc(c.quote)}”</p></div><div class="btns"><button class="btn primary" data-act="transition" data-key="${esc(c.key)}">Transition</button></div></div>`
+  if (c.type === 'ask') return `<div class="card"><div class="meta"><span class="tag">Ask</span></div><div class="text">${md(c.text)}</div><div class="btns"><button class="btn primary" data-act="askdone" data-text="${esc(c.text)}">Done</button></div></div>`
+  if (c.type === 'login') {
+    const body = c.running && c.url
+      ? `<div class="text"><p>Open the link and sign in with Okta${c.code ? '; check that it shows this code' : ''}.</p></div>${c.code ? `<div class="code">${esc(c.code)}</div>` : ''}<div class="btns"><a class="btn primary" href="${esc(c.url)}" target="_blank" rel="noopener">Open login</a><button class="btn" data-act="login" data-name="${c.name}">New link</button></div>${/redirect_uri=http:\/\/localhost/.test(decodeURIComponent(c.url)) ? `<div class="text cbhelp"><p>After you sign in, the page says localhost is unreachable. That is expected:</p><ol><li>tap Share on that page, then Copy (or long-press the address bar, then Copy)</li><li>come back here and tap Finish: it pastes the address for you</li></ol></div><div class="cb"><input class="cburl" data-name="${c.name}" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="http://localhost:12345/callback?code=…" value="${esc(S.cb[c.name] || '')}"><button class="btn primary" data-act="callback" data-name="${c.name}">Finish</button></div>` : ''}`
+      : c.running ? `<div class="text"><p>Getting the link…</p></div>`
+      : `<div class="text"><p>${c.expires ? 'Expired ' + esc(ago(c.expires.slice(0, 16).replace('T', ' '))) : 'Expired'}.</p></div><div class="btns"><button class="btn primary" data-act="login" data-name="${c.name}">Start login</button></div>`
+    return `<div class="card"><div class="meta"><span class="tag">${esc(c.label)} login</span></div>${body}</div>`
+  }
+  return ''
+}
+
+function drawBoard() {
+  const j = job(); if (!j) return
+  const parts = [`<div class="freshrow"><span class="fresh" id="fresh"></span><button class="btn sm" id="roundnow">${I.loop}Check now</button></div>`]
+  parts.push(`<h3>Needs you</h3>`)
+  parts.push(j.needs.length ? j.needs.map(card).join('') : `<div class="empty">Nothing waiting on you.</div>`)
+  const b = j.board
+  if (b.moved) parts.push(`<h3>Moved</h3><div class="card"><div class="text">${md(b.moved)}</div></div>`)
+  if (b.columns.length) {
+    parts.push(`<h3>Board</h3>`)
+    for (const c of b.columns) parts.push(`<details><summary>${esc(c.title)}<span class="n">${c.cards.length}</span></summary><div class="body">${c.cards.length ? c.cards.map(t => `<div class="item text">${md(t)}</div>`).join('') : '<div class="empty">Empty</div>'}</div></details>`)
+  }
+  if (b.checks.length) parts.push(`<details open><summary>Post-deploy checks<span class="n">${b.checks.length}</span></summary><div class="body">${b.checks.map(t => `<div class="item text">${md(t)}</div>`).join('')}</div></details>`)
+  if (b.kpis.length) parts.push(`<details><summary>KPIs<span class="n">${b.kpis.length}</span></summary><div class="body">${b.kpis.map(t => `<div class="item text">${md(t)}</div>`).join('')}</div></details>`)
+  if (j.sent.length) parts.push(`<details><summary>Recently sent<span class="n">${j.sent.length}</span></summary><div class="body">${j.sent.map(p => `<div class="item"><div class="small">${esc(p.channel)} · ${esc(ago(p.sent))}</div><div class="text">${esc(p.text)}</div><div class="btns"><button class="btn" data-act="unsend" data-id="${esc(p.id)}">Undo</button></div></div>`).join('')}</div></details>`)
+  parts.push(`<div class="state">Board updated ${esc(b.updated || '?')}${b.validated ? ` · ${b.validated} validated` : ''}</div>`)
+  $('#main').innerHTML = parts.join('')
+}
+
+function hhmm(ms) { return ms ? new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '' }
+function dayOf(ms) { const d = new Date(ms), t = new Date(); if (d.toDateString() === t.toDateString()) return 'Today'; t.setDate(t.getDate() - 1); return d.toDateString() === t.toDateString() ? 'Yesterday' : d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) }
+// automatic rounds (watcher, background tasks) with the AI's replies to them: one grey line between your messages
+function preview(g) { const r = g.replies[g.replies.length - 1]; return r ? r.text.replace(/[*`#>]/g, '').split('\n').find(l => l.trim()) || '' : '' }
+function round(g) {
+  const body = g.replies.map(r => `<div class="item text">${md(r.text)}</div>`).join('') || `<div class="item">${esc((g.text || '').slice(0, 400))}</div>`
+  const p = preview(g)
+  return `<details class="round"><summary>${esc(g.label)} · ${hhmm(g.ms)}${p ? ' — ' + esc(p.slice(0, 90)) + (p.length > 90 ? '…' : '') : ''}</summary>${body}</details>`
+}
+function autoRun(run) {
+  if (run.length === 1) return `<div class="msg auto">${round(run[0]).replace('<summary>', '<summary>' + I.loop)}</div>`
+  return `<div class="msg auto"><details><summary>${I.loop}${run.length} automatic rounds · ${hhmm(run[0].ms)}–${hhmm(run[run.length - 1].ms)}</summary>${run.map(round).join('')}</details></div>`
+}
+const svg = (vb, body, cls = '') => `<svg class="ic ${cls}" viewBox="${vb}" aria-hidden="true">${body}</svg>`
+// side-view brains: game-icons.net (CC BY 3.0), Material Design Icons (Apache 2.0), Hugeicons (MIT)
+const ICONS = {"game": "<svg class=\"ti\" aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><path fill=\"currentColor\" d=\"M241.063 54.406a294 294 0 0 0-12.313.282c-8.814 1.567-12.884 5.426-15.094 9.843c-2.435 4.87-2.34 11.423.375 17.25c2.717 5.83 7.7 10.596 14.657 12.376c6.958 1.78 16.536.86 29.125-7.187l10.063 15.75c-15.818 10.11-31.124 12.777-43.813 9.53c-12.688-3.247-22.103-12.123-26.968-22.563c-4.584-9.836-5.426-21.376-1.03-31.624c-42.917 6.94-81.777 23.398-111.626 46.562c-9.81 10.688-10.77 23.11-6.47 31.594c4.83 9.526 16.21 16.48 38.97 9.28l5.656 17.813c-28.58 9.04-52.137-.588-61.28-18.625c-2.23-4.397-3.592-9.156-4.127-14.063c-4.814 5.712-9.16 11.658-13 17.844l.126.06c-8.614 19.616-8.81 33.203-5.376 42.032c3.436 8.83 10.635 14.44 21.72 17.532c22.168 6.18 58.065-1.277 83.343-20.156c10.82-8.08 21.077-27.677 21.97-42.875c.445-7.6-1.165-13.604-4.345-17.438s-8.272-6.703-18.813-6.594l-.187-18.686c14.487-.15 26.25 4.754 33.375 13.344c7.124 8.59 9.26 19.652 8.625 30.468c-1.27 21.633-12.595 44.172-29.438 56.75c-29.876 22.314-69.336 31.606-99.53 23.188c-13.988-3.9-26.37-12.386-32.75-25.53c-9.546 45.446 4.323 87.66 30.718 116.874c3.45 3.82 7.122 7.43 10.97 10.78c-2.754-7.887-4.016-16.1-3.72-24.093c.53-14.325 6.082-28.346 17.22-38.03c9.134-7.946 21.752-12.53 36.843-12.5c1.006 0 2.034.018 3.062.06c2.35.1 4.763.304 7.22.626l-2.44 18.532c-15.588-2.048-25.705 1.522-32.436 7.375c-6.73 5.854-10.443 14.614-10.813 24.625c-.74 20.024 12.07 43.406 39.69 50.188l-.032.188c27.192 5.19 57.536.372 88-18.22c.018-.012.043-.017.062-.03c6.34-4.45 9.755-8.808 11.438-12.563c1.985-4.432 1.943-8.292.53-12.438c-2.824-8.29-12.94-16.812-22.218-19.187c-15.002-3.84-24.532 1.436-29 7.72c-4.468 6.28-4.74 12.45 2.156 17.81l-11.47 14.75c-14.187-11.033-15.092-30.487-5.905-43.405c6.892-9.688 18.985-16.326 33.564-16.75a47 47 0 0 1 1.844-.03c4.306.03 8.79.622 13.437 1.81c15.505 3.97 29.84 15.277 35.28 31.25a36.2 36.2 0 0 1 1.876 13.314c16.71-8.538 34.332-16.12 52.282-21.814c30.156-13.78 43.23-37.938 42.72-58.28c-.515-20.493-13.187-37.74-42.376-40.626l1.844-18.594c36.666 3.626 58.462 29.848 59.188 58.75c.422 16.84-5.754 34.363-18.188 49.28c16.072-1.8 32.044-1.495 47.53 1.627c-3.152-6.472-4.68-13.478-4.467-20.438c.677-22.036 19.42-42.593 48.875-42.906a66 66 0 0 1 6.03.218l-1.5 18.625c-24.927-1.998-34.3 11.086-34.718 24.656c-.412 13.42 8.545 28.442 34.22 30.436c28.3.25 48.588-15.098 58.53-37.906c13.31-30.536 6.997-76.317-34.844-118.188c-.792-.793-1.578-1.593-2.375-2.375a40.4 40.4 0 0 1-2.842 10.844c-7.25 17.39-24.233 29.128-41.875 32.407c-24.335 4.522-44.29-5.347-53.5-20.406c-9.21-15.057-6.792-36.35 9.78-47.56l10.47 15.5c-8.913 6.028-9.28 14.19-4.313 22.31c4.967 8.122 16.17 15.156 34.156 11.814c11.306-2.102 23.896-11.33 28.03-21.25c2.07-4.96 2.47-9.862.408-15.47c-1.675-4.555-5.187-9.764-11.72-15.25l-.187-.155c-27.316-20.587-56.338-35.393-85.75-45.157c.018.032.045.06.063.093c6.684 12.22 7.18 26.082 3.063 38.344c-8.233 24.525-34.07 43.848-66.032 42.78c-6.948-.23-13.56 3.12-19.186 9.657c-5.627 6.537-9.735 16.113-10.688 26.313c-1.905 20.4 6.923 42.886 41.344 54L277 258.28c-41.083-13.264-56.83-45.546-54.22-73.5c1.307-13.975 6.706-26.962 15.157-36.78s20.475-16.603 33.97-16.156c24.04.802 42.323-14.084 47.687-30.063c2.682-7.988 2.335-15.937-1.75-23.405c-3.968-7.252-11.83-14.423-25.906-19.656a292.6 292.6 0 0 0-50.875-4.314M342.28 306.344c-41.915 3.41-87.366 23.4-125.28 46.562c-55.98 34.198-114.89 26.733-156.688-4.28c16.444 58.844 74.712 70.788 135.5 55.905c6.083-2.285 12.06-6.538 17.157-12.03c7.057-7.607 12.17-17.47 13.78-25.625l18.344 3.625c-2.445 12.383-9.078 24.666-18.406 34.72c-8.95 9.645-20.61 17.35-34.094 19.374c-6.766 15.07-12.334 29.68-14.594 39.906c-3.55 16.06 14.206 22.225 22.156 6.03c19.022-38.743 45.87-73.23 79.406-102.967c26.064-17.153 48.406-38.303 62.72-61.22z\"/></svg>", "mdi": "<svg class=\"ti\" aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path fill=\"currentColor\" d=\"M21.33 12.91c.09 1.55-.62 3.04-1.89 3.95l.77 1.49c.23.45.26.98.06 1.45c-.19.47-.58.84-1.06 1l-.79.25a1.69 1.69 0 0 1-1.86-.55L14.44 18c-.89-.15-1.73-.53-2.44-1.1c-.5.15-1 .23-1.5.23c-.88 0-1.76-.27-2.5-.79c-.53.16-1.07.23-1.62.22c-.79.01-1.57-.15-2.3-.45a4.1 4.1 0 0 1-2.43-3.61c-.08-.72.04-1.45.35-2.11c-.29-.75-.32-1.57-.07-2.33C2.3 7.11 3 6.32 3.87 5.82c.58-1.69 2.21-2.82 4-2.7c1.6-1.5 4.05-1.66 5.83-.37c.42-.11.86-.17 1.3-.17c1.36-.03 2.65.57 3.5 1.64c2.04.53 3.5 2.35 3.58 4.47c.05 1.11-.25 2.2-.86 3.13c.07.36.11.72.11 1.09m-5-1.41c.57.07 1.02.5 1.02 1.07a1 1 0 0 1-1 1h-.63c-.32.9-.88 1.69-1.62 2.29c.25.09.51.14.77.21c5.13-.07 4.53-3.2 4.53-3.25a2.59 2.59 0 0 0-2.69-2.49a1 1 0 0 1-1-1a1 1 0 0 1 1-1c1.23.03 2.41.49 3.33 1.3c.05-.29.08-.59.08-.89c-.06-1.24-.62-2.32-2.87-2.53c-1.25-2.96-4.4-1.32-4.4-.4c-.03.23.21.72.25.75a1 1 0 0 1 1 1c0 .55-.45 1-1 1c-.53-.02-1.03-.22-1.43-.56c-.48.31-1.03.5-1.6.56c-.57.05-1.04-.35-1.07-.9a.97.97 0 0 1 .88-1.1c.16-.02.94-.14.94-.77c0-.66.25-1.29.68-1.79c-.92-.25-1.91.08-2.91 1.29C6.75 5 6 5.25 5.45 7.2C4.5 7.67 4 8 3.78 9c1.08-.22 2.19-.13 3.22.25c.5.19.78.75.59 1.29c-.19.52-.77.78-1.29.59c-.73-.32-1.55-.34-2.3-.06c-.32.27-.32.83-.32 1.27c0 .74.37 1.43 1 1.83c.53.27 1.12.41 1.71.4q-.225-.39-.39-.81a1.038 1.038 0 0 1 1.96-.68c.4 1.14 1.42 1.92 2.62 2.05c1.37-.07 2.59-.88 3.19-2.13c.23-1.38 1.34-1.5 2.56-1.5m2 7.47l-.62-1.3l-.71.16l1 1.25zm-4.65-8.61a1 1 0 0 0-.91-1.03c-.71-.04-1.4.2-1.93.67c-.57.58-.87 1.38-.84 2.19a1 1 0 0 0 1 1c.57 0 1-.45 1-1c0-.27.07-.54.23-.76c.12-.1.27-.15.43-.15c.55.03 1.02-.38 1.02-.92\"/></svg>", "huge": "<svg class=\"ti\" aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.5\"><path stroke-linejoin=\"round\" d=\"M16.998 7.127Q17.48 7 18 7a4 4 0 1 1-1.027 7.867m.025-7.74L17 7a4 4 0 0 0-7.91-.85m7.908.977A4 4 0 0 1 16.465 9m.508 5.867q.027-.18.027-.367a2.5 2.5 0 0 0-2-2.45m1.973 2.817A2.5 2.5 0 0 1 14.5 17H14a4 4 0 0 0-4 4M9.09 6.15a4 4 0 0 0-4.932 4.97M9.09 6.15A4 4 0 0 1 11.465 8m-7.306 3.12A3.001 3.001 0 0 0 5 17a3 3 0 0 0 2.83-2m-3.671-3.88q.136.467.376.88\"/><path d=\"M11.836 11.744c-.51.491-1.383.576-2.129.157c-.746-.42-1.127-1.21-.972-1.901\"/></g></svg>"}
+const I = {
+  tick: svg('0 0 16 16', '<path d="M2.2 8.6l3.4 3.4 8.2-8.2"/>', 'tick1'),
+  ticks: svg('0 0 22 16', '<path d="M1.2 8.8l3.3 3.3 7.6-7.7"/><path d="M8.6 11.4l.8.8 7.6-7.7"/>', 'tick2'),
+  clock: svg('0 0 16 16', '<circle cx="8" cy="8" r="6"/><path d="M8 4.8V8l2.2 1.4"/>', 'tick1'),
+  paste: svg('0 0 16 16', '<rect x="3.2" y="3" width="9.6" height="11.6" rx="1.8"/><path d="M6 3V2.2h4V3M6 7h4M6 9.6h4M6 12.2h2.4"/>'),
+  loop: svg('0 0 16 16', '<path d="M12.8 6.1A5.2 5.2 0 0 0 3.5 4.9M3.4 2.4v2.7h2.7M3.2 9.9a5.2 5.2 0 0 0 9.3 1.2M12.6 13.6v-2.7H9.9"/>'),
+  arrow: svg('0 0 16 16', '<path d="M3.5 2.5v5a2.5 2.5 0 0 0 2.5 2.5h7M10 7l3 3-3 3"/>'),
+  x: svg('0 0 16 16', '<path d="M4 4l8 8M12 4l-8 8"/>'),
+  up: svg('0 0 24 24', '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>'),
+  square: svg('0 0 24 24', '<rect x="3" y="3" width="18" height="18" rx="3"/>'),
+  moon: svg('0 0 16 16', '<path d="M13.2 9.7A5.6 5.6 0 0 1 6.3 2.8a5.6 5.6 0 1 0 6.9 6.9z"/>'),
+  down: svg('0 0 24 24', '<path d="m6 9 6 6 6-6"/>'),
+  stop: svg('0 0 24 24', '<rect x="6" y="6" width="12" height="12" rx="2"/>'),
+  reply: svg('0 0 16 16', '<path d="M6.2 3.2 2.5 6.9l3.7 3.7"/><path d="M2.5 6.9h6.6a4.4 4.4 0 0 1 4.4 4.4v1.5"/>'),
+  copy: svg('0 0 16 16', '<rect x="5.5" y="5.5" width="8" height="8" rx="1.8"/><path d="M10.5 3.6V3.3a1.8 1.8 0 0 0-1.8-1.8H3.3a1.8 1.8 0 0 0-1.8 1.8v5.4a1.8 1.8 0 0 0 1.8 1.8h.3"/>'),
+  clip: svg('0 0 16 16', '<path d="M13.2 7.6l-5.4 5.4a3.2 3.2 0 0 1-4.5-4.5l5.6-5.6a2.1 2.1 0 0 1 3 3L6.4 11.4a1 1 0 0 1-1.5-1.5l5-5"/>'),
+  brain: '<svg class="pi" viewBox="0 0 256 256" aria-hidden="true"><path d="M248,124a56.11,56.11,0,0,0-32-50.61V72a48,48,0,0,0-88-26.49A48,48,0,0,0,40,72v1.39a56,56,0,0,0,0,101.2V176a48,48,0,0,0,88,26.49A48,48,0,0,0,216,176v-1.41A56.09,56.09,0,0,0,248,124ZM88,208a32,32,0,0,1-31.81-28.56A55.87,55.87,0,0,0,64,180h8a8,8,0,0,0,0-16H64A40,40,0,0,1,50.67,86.27,8,8,0,0,0,56,78.73V72a32,32,0,0,1,64,0v68.26A47.8,47.8,0,0,0,88,128a8,8,0,0,0,0,16,32,32,0,0,1,0,64Zm104-44h-8a8,8,0,0,0,0,16h8a55.87,55.87,0,0,0,7.81-.56A32,32,0,1,1,168,144a8,8,0,0,0,0-16,47.8,47.8,0,0,0-32,12.26V72a32,32,0,0,1,64,0v6.73a8,8,0,0,0,5.33,7.54A40,40,0,0,1,192,164Zm16-52a8,8,0,0,1-8,8h-4a36,36,0,0,1-36-36V80a8,8,0,0,1,16,0v4a20,20,0,0,0,20,20h4A8,8,0,0,1,208,112ZM60,120H56a8,8,0,0,1,0-16h4A20,20,0,0,0,80,84V80a8,8,0,0,1,16,0v4A36,36,0,0,1,60,120Z"/></svg>',
+  spark: '<svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><g><path d="M12 2.5v19M2.5 12h19M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></g></svg>',
+}
+const PHONE_ICON = '<svg class="ph" viewBox="0 0 10 16" aria-label="from phone"><rect x="1" y="1" width="8" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="5" cy="12.4" r=".9" fill="currentColor"/></svg>'
+function drawChat(scroll) {
+  const j = job(); if (!j) return
+  const lines = S.chat[j.id] || []
+  const atBottom = window.innerHeight + window.scrollY >= document.body.scrollHeight - 80
+  let html = '', run = [], day = ''; S.lastRole = ''
+  const flush = () => { if (run.length) { html += autoRun(run); run = [] } }
+  const nextAi = []; let after = 0
+  for (let i = lines.length - 1; i >= 0; i--) { nextAi[i] = after; if (lines[i].role === 'ai') after = lines[i].ms || 1 }
+  const act = S.act[j.id], turnMs = S.turnMs[j.id] || 0
+  // a reply is the turn's last one when the next thing after it is not another reply; while the turn runs, none is yet
+  const finalAi = []; let nextIsAi = !!j.chat.busy
+  for (let i = lines.length - 1; i >= 0; i--) { const m = lines[i]; if (m.role === 'ai' && !m.quiet) { finalAi[i] = m.end || !nextIsAi; nextIsAi = true } else if (!m.quiet) nextIsAi = false }
+  const readAt = (m, i) => nextAi[i] || (act && act.ms >= m.ms ? act.ms : 0) || (j.chat.busy && turnMs >= m.ms - 2000 ? turnMs : 0)
+  S.chatLines = lines
+  lines.forEach((m, i) => {
+    const d = m.ms ? dayOf(m.ms) : ''
+    if (d && d !== day) { flush(); day = d; html += `<div class="day">${esc(d)}</div>` }
+    if (m.role === 'note') { flush(); html += `<div class="note">${esc(m.text)}</div>`; S.lastRole = 'note'; return }
+    if (m.role === 'auto') { run.push({ ...m, replies: [] }); return }
+    if (m.quiet) { if (!run.length) run.push({ label: 'automatic', ms: m.ms, replies: [] }); run[run.length - 1].replies.push(m); return }
+    flush()
+    const tk = m.role === 'you' ? (readAt(m, i) ? `<span class="tk read" title="Read">${I.ticks}</span>` : `<span class="tk" title="Delivered">${I.ticks}</span>`) : ''
+    const t = `<div class="time">${m.via === 'phone' ? PHONE_ICON + '<span class="sep">·</span>' : ''}${hhmm(m.ms)}${tk}</div>`
+    const pasted = (m.pasted || []).map(p => `<details class="paste"><summary>${I.paste}pasted text · ${p.split('\n').length} lines</summary><pre>${esc(p)}</pre></details>`).join('')
+    const turn = m.role !== S.lastRole ? ' turn' : ''; S.lastRole = m.role
+    if (m.role === 'you') html += `<div class="msg you${turn}" data-i="${i}"><div><div class="bubble text">${m.text ? md(m.text) : ''}${pasted}</div>${t}</div></div>`
+    else html += `<div class="msg ai${turn}${finalAi[i] ? ' final' : ' mid'}" data-i="${i}"><div><div class="bubble text">${md(m.text)}</div><div class="time">${hhmm(m.ms)}<span class="sep">·</span><button class="cp" data-cp="${esc(m.id || '')}" aria-label="Copy">${I.copy}</button></div></div></div>`
+  })
+  flush()
+  const bubble = (text, tick) => `<div class="msg you"><div><div class="bubble text">${md(text)}</div><div class="time">${tick}</div></div></div>`
+  const seen = lines.filter(m => m.role === 'you').map(m => [m.text.trim(), m.ms])
+  S.pending[j.id] = (S.pending[j.id] || []).filter(q => Date.now() - q.at < 600e3 && !(q.ok && seen.some(([t, ms]) => t === q.text && ms >= q.at - 120e3)))
+  const mine = S.pending[j.id], mineText = new Set(mine.map(q => q.text))
+  const queued = j.chat.queued.filter(q => !mineText.has(q.trim())).map(q => bubble(q, `<span class="tk" title="On the Mac">${I.tick}</span>`)).join('')
+    + mine.map(q => bubble(q.text, q.ok ? `<span class="tk" title="On the Mac">${I.tick}</span>` : `<span class="tk" title="Sending">${I.clock}</span>`)).join('')
+  const state = !j.chat.online ? `${esc(j.label)} session is off: messages wait until it's back` : ''
+  const open = new Set([...document.querySelectorAll('#main details[open] summary')].map(s => s.textContent))
+  $('#main').innerHTML = (html || '<div class="empty">No messages yet.</div>') + queued + (state ? `<div class="state">${state}</div>` : '')
+  document.querySelectorAll('#main details summary').forEach(s => { if (open.has(s.textContent)) s.parentElement.open = true })
+  drawThinking()
+  if ((scroll || atBottom) && !location.search.includes('noscroll')) window.scrollTo(0, document.body.scrollHeight)
+  if (!document.hidden) { S.seenMs[j.id] = Math.max(S.seenMs[j.id] || 0, ...lines.map(m => m.ms || 0)); localStorage.seenMs = JSON.stringify(S.seenMs); drawHeader() }
+  syncJump()
+}
+// the round button above the box when scrolled up; its badge counts replies that came in meanwhile
+function syncJump() {
+  const far = document.body.scrollHeight - (innerHeight + scrollY) > 400, lines = S.chatLines || [], id = S.job
+  S.bottomMs = S.bottomMs || {}
+  if (lines.length && (!far || S.bottomMs[id] == null)) S.bottomMs[id] = lines.reduce((a, m) => Math.max(a, m.ms || 0), 0)
+  const n = far ? lines.filter(m => m.role === 'ai' && !m.quiet && m.ms > S.bottomMs[id]).length : 0
+  $('#jump').hidden = !far || S.view !== 'chat'
+  $('#jn').hidden = !n; $('#jn').textContent = n
+}
+
+// redraw the board only when it changed, and keep the open sections open
+// how old the board is: the AI rewrites it every round (about every 20 min) and after every reply; board.updated is local time
+function drawFresh() {
+  const f = $('#fresh'), j = job(); if (!f || !j) return
+  const u = j.board && j.board.updated; if (!u) { f.textContent = ''; return }
+  const m = Math.max(0, Math.round((Date.now() - Date.parse(u.replace(' ', 'T'))) / 60000))
+  f.textContent = `Updated ${m < 1 ? 'just now' : m < 60 ? m + ' min ago' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min ago'}${m > 45 ? ': no round for a while' : ''}`
+  f.classList.toggle('stale', m > 45)
+}
+function drawBoardKeep() {
+  const j = job(); if (!j) return
+  const key = JSON.stringify([S.job, j.needs, j.board, j.sent, S.mode])
+  if (key === S.boardKey && document.querySelector('#main .card, #main .empty')) return
+  // typing in an editor: a refresh would drop the cursor, so it waits until the editor closes
+  if (S.mode && document.activeElement && document.activeElement.matches('.editbox, .laterdate, .latertime')) return
+  S.boardKey = key
+  const open = new Set([...document.querySelectorAll('#main details[open] summary')].map(s => s.textContent))
+  drawBoard()
+  drawFresh()
+  S.hiding.forEach(id => { const x = document.querySelector(`#main [data-act="cancel"][data-id="${CSS.escape(id)}"]`); if (x && x.closest('.card')) x.closest('.card').hidden = true })
+  document.querySelectorAll('#main details summary').forEach(s => { if (open.has(s.textContent)) s.parentElement.open = true })
+}
+function draw(scroll) { setView(); drawHeader(); if (S.view === 'chat') { S.boardKey = ''; drawChat(scroll) } else drawBoardKeep(); drawThinking() }
+
+// MARK: thinking: a turning spark, a shimmering verb, the turn's timer and what the AI is doing right now
+const VERBS = ['Thinking', 'Pondering', 'Tinkering', 'Noodling', 'Cooking', 'Brewing', 'Untangling', 'Wrangling', 'Crunching', 'Scheming', 'Conjuring', 'Percolating']
+const verbNow = () => VERBS[Math.floor(Date.now() / 8000) % VERBS.length] + '…'
+function since0(j) { const t = S.turnMs[j.id] || 0; return t && Date.now() - t < 3 * 3600e3 ? t : S.busySince[j.id] || Date.now() }
+function elapsed(ms) { const s = Math.max(0, Math.round((Date.now() - ms) / 1000)); return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, '0')}s` }
+// like Claude Code in VS Code: an arrow to send; while it works and the box is empty, a square that stops it (Esc)
+function syncSend() {
+  const b = $('#send'), j = job(), typed = !!$('#input').value.trim()
+  const stop = !!(j && j.chat.online && j.chat.busy) && !typed, mode = stop ? 'stop' : typed ? 'send' : 'idle'
+  if (b.dataset.mode === mode) return
+  b.dataset.mode = mode; b.classList.toggle('stop', stop); b.classList.toggle('idle', mode === 'idle')
+  b.innerHTML = stop ? I.square : I.up; b.setAttribute('aria-label', stop ? 'Stop' : 'Send')
+}
+async function stopTurn() {
+  const j = job(); if (!j) return
+  try { const r = await api('/api/stop', { job: j.id }); toast(r.ok ? 'Stopping' : r.message) } catch (e) { toast('The Mac did not answer') }
+}
+function drawThinking() {
+  const bar = $('#thinking'), j = job(); if (!bar || !j) return
+  const on = !!(j.chat.online && j.chat.busy)
+  syncSend()
+  if (bar.hidden === on) bar.hidden = !on
+  document.body.classList.toggle('busy', on && S.view === 'chat')
+  if (!on) return
+  if (!$('#spin').firstChild) { $('#spin').innerHTML = I.spark; $('#arr').innerHTML = I.arrow }
+  const a = S.act[j.id], live = a && a.text && a.ms >= (S.turnMs[j.id] || 0) - 1000 ? a.text : ''
+  const act = $('#act'); if (act.textContent !== live) act.textContent = live
+  $('#actw').hidden = !live
+  const v = $('#verb'); if (!v.textContent) v.textContent = verbNow()
+}
+setInterval(() => {
+  const bar = $('#thinking'); if (!bar || bar.hidden) return
+  const v = $('#verb'), w = verbNow(); if (v.textContent !== w) v.textContent = w
+  const e = $('#el'), j = job(); if (j) { const t = elapsed(since0(j)); if (e.textContent !== t) e.textContent = t }
+}, 500)
+
+// MARK: loops
+async function refresh() {
+  try {
+    const r = await api('/api/state', null, 5000); S.checking = false; S.jobs = r.jobs; if (r.site) SITE = r.site; if (!S.jobs.some(j => j.id === S.job)) S.job = SITE.default_job || (S.jobs[0] || {}).id || ''; S.at = r.at; S.limits = r.limits || []; const heatAt = ((S.mac || {}).heat || {}).at; S.mac = r.mac || {}; S.fail = 0
+    if (!$('#sheet').hidden && heatAt !== (S.mac.heat || {}).at && !document.querySelector('.mac-row[hidden]')) drawSheet()
+    if (!S.sheetInit && S.jobs.length && location.search.includes('sheet=1')) { S.sheetInit = true; $('#sheet').hidden = false }  // for screenshots
+    // a newer page on the Mac: reload, unless he is typing (then at the next refresh)
+    if (r.ui) { const typing = [...document.querySelectorAll('textarea,input')].some(f => f.value.trim()); if (S.ui && r.ui !== S.ui && !typing) return location.reload(); S.ui = S.ui || r.ui }
+    // one-off, asked by the Mac: send what Slack put on the clipboard, to learn how it marks a mention
+    if (r.pbdump && PB && !document.hidden && !S.pbBusy) { S.pbBusy = true; PB.postMessage({ op: 'read' }).then(items => api('/api/pbdump', { items })).catch(() => {}).finally(() => { S.pbBusy = false }) }
+  } catch (e) { S.fail++; S.checking = false }
+  for (const j of S.jobs) { if (j.chat.busy && !S.busySince[j.id]) S.busySince[j.id] = Date.now(); if (!j.chat.busy) delete S.busySince[j.id] }
+  // the turn's last reply often lands a moment before the session counts as done: redraw when busy flips, so it
+  // becomes the final card even though no new line arrives
+  const jb = job(); S.busyWas = S.busyWas || {}
+  if (jb && S.view === 'chat' && S.busyWas[jb.id] !== undefined && S.busyWas[jb.id] !== !!jb.chat.busy) drawChat(false)
+  for (const j of S.jobs) S.busyWas[j.id] = !!j.chat.busy
+  if (S.view === 'chat') drawThinking()
+  if (!S.jobs.find(j => j.id === S.job) && S.jobs[0]) S.job = S.jobs[0].id
+  if (setView()) return draw(true)
+  if (S.view === 'board' && document.activeElement?.tagName !== 'TEXTAREA') draw()
+  else drawHeader()
+  drawFresh()
+}
+async function pullChat(id, scroll) {
+  try {
+    const r = await api(`/api/chat?job=${id}&since=${encodeURIComponent(S.since[id] || '')}`)
+    S.act[id] = r.activity; S.turnMs[id] = r.turn_ms
+    if (S.view === 'chat' && id === S.job) drawThinking()
+    if (r.lines.length || r.reset || !S.chat[id]) { S.chat[id] = (r.reset ? [] : (S.chat[id] || [])).concat(r.lines).slice(-300); S.since[id] = r.next; if (S.view === 'chat' && id === S.job) drawChat(scroll); else drawHeader() }
+  } catch (e) {}
+}
+async function tick() {
+  if (document.hidden) return
+  await refresh()
+  for (const j of S.jobs) await pullChat(j.id, false)
+}
+
+// MARK: events
+document.addEventListener('click', async e => {
+  if (e.target.closest('#views')) return switchView(S.view === 'chat' ? 'board' : 'chat')
+  const b = e.target.closest('button,[data-copy]'); if (!b) return
+  if (b.dataset.job) return switchJob(b.dataset.job)
+  if (b.id === 'send') return b.classList.contains('stop') ? stopTurn() : sendChat()
+  if (b.dataset.copy) {
+    const c = job().needs.find(n => n.id === b.dataset.copy); if (!c) return
+    const ok = c.react ? true : await copyRich(c.text, c.type === 'github', c.type === 'slack')
+    if (!ok) return
+    toast(c.react ? 'Opening' : 'Copied: paste it, then tap Sent'); openUrl(c.url)
+    return
+  }
+  if (b.dataset.cp !== undefined) {
+    const m = (S.chat[S.job] || []).find(x => x.id === b.dataset.cp); if (!m) return
+    if (await copyRich(m.text, false)) { b.innerHTML = I.tick; b.classList.add('done'); toast('Copied'); setTimeout(() => { b.innerHTML = I.copy; b.classList.remove('done') }, 1500) }
+    return
+  }
+  if (b.id === 'roundnow') {
+    // the phone reads the same board file as the laptop; "check now" asks the AI for a round, as the 20 min timer does
+    const j = job(); if (!j) return
+    if (!j.chat.online) return toast(`${j.label} session is off: it checks when it is back`)
+    if (j.chat.busy) return toast('Already working: the board updates when this turn ends')
+    b.disabled = true
+    try { const r = await api('/api/chat', { job: j.id, text: 'Check now: run a round (q.py brief, the sweep, re-render the board).', cid: 'round-' + Date.now() }); toast(r.ok ? 'Asked for a round: the board updates when it finishes' : r.message) }
+    catch (e) { toast('The Mac did not answer') }
+    b.disabled = false; await refresh(); return
+  }
+  if (b.id === 'tunebtn') { $('#sheet').hidden = false; drawSheet(); return }
+  if (b.dataset.tune) {
+    const j = job(), t = (j && j.tune) || {}, k = b.dataset.tune, v = b.dataset.v
+    if (k === 'close') { $('#sheet').hidden = true; return }
+    if (k === 'stop') {
+      const pid = +v, row = b.closest('.mac-row'); if (row) row.hidden = true
+      const h = setTimeout(() => act({ action: 'stop', pid }, null), 4000)
+      undoToast(`Stopping ${b.dataset.n}`, 4000, () => { clearTimeout(h); if (row) row.hidden = false })
+      return
+    }
+    if (k === 'sleep') { $('#sheet').hidden = true; let undone = false; undoToast('The Mac goes to sleep in 5 s', 5000, () => { undone = true }); setTimeout(() => { if (!undone) act({ action: 'sleep' }, null) }, 5000); return }
+    const body = { action: 'tune', model: k === 'model' ? v : (t.model || ''), effort: k === 'effort' ? v : (t.effort || '') }
+    j.tune = { ...t, model: body.model, effort: body.effort }; drawSheet(); drawHeader()
+    return act(body, null)
+  }
+  const a = b.dataset.act; if (!a) return
+  if (a === 'callback') {
+    const f = b.closest('.card').querySelector('.cburl')
+    let url = f.value.trim()
+    if (!url && navigator.clipboard && navigator.clipboard.readText) { try { url = (await navigator.clipboard.readText()).trim(); f.value = url } catch (e) {} }
+    if (!url) { toast('Paste the address first'); return }
+    S.cb[b.dataset.name] = ''
+    return act({ action: 'callback', name: b.dataset.name, text: url }, b)
+  }
+  const c = job().needs.find(n => n.id === b.dataset.id)
+  const id = b.dataset.id
+  if (a === 'edit' || a === 'later') { S.mode = a + ':' + id; delete S.draft[id]; drawBoardKeep(); const f = document.querySelector(a === 'edit' ? '#main .editbox' : '#main .laterdate'); if (f && a === 'edit') f.focus(); return }
+  if (a === 'modex') { S.mode = ''; delete S.draft[id]; drawBoardKeep(); return }
+  if (a === 'editsave') {
+    const text = b.closest('.card').querySelector('.editbox').value
+    if (!text.trim()) { toast('Empty text not saved'); return }
+    S.mode = ''; delete S.draft[id]
+    return act({ action: 'edit', id, text }, b)
+  }
+  if (a === 'laterset' || a === 'laterpick' || a === 'unlater') {
+    const at = a === 'unlater' ? '' : a === 'laterset' ? b.dataset.at : (() => { const c2 = b.closest('.card'), d = c2.querySelector('.laterdate').value, t = c2.querySelector('.latertime').value; return d && t ? `${d}T${t.slice(0, 5)}` : '' })()
+    if (a === 'laterpick' && !(at && new Date(at) > new Date())) { toast('Pick a time in the future'); return }
+    S.mode = ''
+    return act({ action: 'later', id, at }, b)
+  }
+  if (a === 'cancel') {
+    // a stray tap on the cross is easy on a phone, so it waits 4 s with Undo before deleting
+    const id = b.dataset.id, card = b.closest('.card'); S.hiding.add(id); if (card) card.hidden = true
+    const h = setTimeout(() => { S.hiding.delete(id); act({ action: 'cancel', id }, null) }, 4000)
+    undoToast('Draft deleted', 4000, () => { clearTimeout(h); S.hiding.delete(id); if (card) card.hidden = false })
+    return
+  }
+  act({ action: a, id: b.dataset.id, key: b.dataset.key, text: b.dataset.text, name: b.dataset.name }, b)
+})
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') $('#sheet').hidden = true })
+document.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('cburl')) S.cb[e.target.dataset.name] = e.target.value })
+document.addEventListener('input', e => { if (e.target.classList && e.target.classList.contains('editbox')) S.draft[e.target.dataset.id] = e.target.value })
+const input = $('#input')
+// typing: the keyboard covers the phone's bottom edge, so the box drops its home-bar padding
+input.addEventListener('focus', () => { document.body.classList.add('kb'); setTimeout(() => { const v = window.visualViewport; if (v) fetch(`/api/diag?vh=${Math.round(v.height)}&ih=${innerHeight}&sh=${screen.height}&ot=${Math.round(v.offsetTop)}&cb=${$('#composer').style.bottom}`).catch(() => {}) }, 900) })
+input.addEventListener('blur', () => document.body.classList.remove('kb'))
+input.addEventListener('input', syncSend)
+input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 140) + 'px' })
+// three quick taps select all the text (iOS stops at the word)
+{ let taps = []
+  input.addEventListener('touchend', e => {
+    const t = e.changedTouches[0], now = Date.now(), last = taps[taps.length - 1]
+    if (!last || now - last.at > 450 || Math.hypot(last.x - t.clientX, last.y - t.clientY) > 40) taps = []
+    taps.push({ at: now, x: t.clientX, y: t.clientY })
+    if (taps.length < 3 || !input.value) return
+    taps = []; e.preventDefault()
+    const all = () => input.setSelectionRange(0, input.value.length)
+    all(); setTimeout(all, 0); setTimeout(all, 150)
+  })
+}
+const plainOf = t => String(t || '').replace(/```[\s\S]*?```/g, ' ').replace(/^>.*$/gm, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[*_`#|]/g, '').replace(/\s+/g, ' ').trim()
+function setReply(m) {
+  S.reply = m ? { role: m.role, text: plainOf(m.text) } : null
+  document.body.classList.toggle('replying', !!S.reply); $('#replybar').hidden = !S.reply
+  if (!S.reply) return
+  $('#rw').textContent = m.role === 'you' ? 'You' : 'Claude'; $('#rt').textContent = S.reply.text
+  input.focus()
+}
+$('#rx').innerHTML = I.x; $('#rx').onclick = () => setReply(null)
+$('#jump').insertAdjacentHTML('afterbegin', I.down)
+$('#jump').onclick = () => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' })
+addEventListener('scroll', syncJump, { passive: true })
+;(() => {
+  // swipe a message right to reply to it, like WhatsApp
+  const main = $('#main'); let st = null
+  main.addEventListener('touchstart', e => {
+    st = null; const msg = e.target.closest('.msg[data-i]')
+    if (!msg || e.touches.length > 1 || e.target.closest('pre, table, details, button')) return
+    const t = e.touches[0]; st = { msg, x: t.clientX, y: t.clientY, dx: 0, lock: '' }
+  }, { passive: true })
+  main.addEventListener('touchmove', e => {
+    if (!st) return
+    const t = e.touches[0], dx = t.clientX - st.x, dy = t.clientY - st.y
+    if (!st.lock) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return
+      st.lock = dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.3 ? 'x' : 'y'
+      if (st.lock === 'x') { st.inner = st.msg.firstElementChild; st.inner.style.transition = 'none'; st.ic = document.createElement('span'); st.ic.className = 'swipe-ic'; st.ic.innerHTML = I.reply; st.msg.prepend(st.ic) }
+    }
+    if (st.lock !== 'x') return
+    e.preventDefault()
+    st.dx = Math.max(0, Math.min(dx * .8, 72)); st.inner.style.transform = `translateX(${st.dx}px)`
+    st.ic.style.opacity = Math.min(1, st.dx / 50); st.ic.style.transform = `translateY(-50%) scale(${st.dx >= 50 ? 1.1 : .8 + st.dx / 250})`
+  }, { passive: false })
+  const end = () => {
+    const s = st; st = null; if (!s || s.lock !== 'x') return
+    s.inner.style.transition = 'transform .18s ease'; s.inner.style.transform = ''
+    s.ic.style.opacity = 0; setTimeout(() => s.ic.remove(), 200)
+    if (s.dx >= 50) { const m = (S.chatLines || [])[+s.msg.dataset.i]; if (m) setReply(m) }
+  }
+  main.addEventListener('touchend', end); main.addEventListener('touchcancel', end)
+})()
+async function sendChat() {
+  const typed = input.value.trim(); if (!typed) return
+  const reply = S.reply, q = reply && (reply.text.length > 280 ? reply.text.slice(0, 280).trimEnd() + '…' : reply.text)
+  const text = q ? `> ${q}\n\n${typed}` : typed
+  input.value = ''; input.style.height = 'auto'; setReply(null); syncSend()
+  // retry for ~8 s (a server restart takes a second or two); the id makes a retry land once
+  const cid = Date.now() + '-' + Math.random().toString(36).slice(2, 8), jid = S.job
+  const mine = (S.pending[jid] = S.pending[jid] || []), entry = { cid, text, at: Date.now(), ok: false }; mine.push(entry); drawChat(true)
+  let sent = false
+  for (let i = 0; i < 6 && !sent; i++) {
+    try { const r = await api('/api/chat', { job: jid, text, cid }); sent = true; entry.ok = !!r.ok; if (!r.ok) toast(r.message) }
+    catch (e) { if (i < 5) await new Promise(res => setTimeout(res, 1500)) }
+  }
+  if (!entry.ok) S.pending[jid] = (S.pending[jid] || []).filter(q => q.cid !== cid)
+  if (!sent) { toast('The Mac did not answer: your message is back in the box'); input.value = typed; syncSend(); if (reply) { S.reply = reply; document.body.classList.add('replying'); $('#replybar').hidden = false; $('#rw').textContent = reply.role === 'you' ? 'You' : 'Claude'; $('#rt').textContent = reply.text } }
+  await refresh(); drawChat(true)
+}
+// a quote shows 3 lines; a tap opens it in full
+document.addEventListener('click', e => { const q = e.target.closest && e.target.closest('.bubble blockquote'); if (q) q.classList.toggle('open') })
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { S.checking = true; tick(); if (S.jobs.length) drawHeader() } })
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
+tick().then(() => draw(true))
+setInterval(tick, 3000)
+</script>
+</body>
+</html>

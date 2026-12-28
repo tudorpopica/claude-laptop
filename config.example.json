@@ -1,0 +1,21 @@
+{
+ "port": 8797,
+ "default_job": "work",
+ "slack": {"domain": "WORKSPACE.slack.com", "team": "TXXXXXXXX"},
+ "logins_watcher": "",
+ "logins": {},
+ "jobs": [
+  {
+   "id": "work",
+   "label": "Work",
+   "watcher": "/ABSOLUTE/PATH/TO/watcher",
+   "session": "CLAUDE-SESSION-ID",
+   "csv": "",
+   "can_cancel": true,
+   "logins": false,
+   "show_board": true,
+   "send": [],
+   "bubble": ""
+  }
+ ]
+}
