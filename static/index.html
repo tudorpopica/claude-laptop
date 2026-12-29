@@ -442,7 +442,7 @@ function drawSheet() {
   const j = job(); if (!j) return
   const t = j.tune || {}, n = tuneNow(j)
   const seg = EFFORTS.map(([v, l]) => `<button class="${v === n.effort ? 'on' : ''}" data-tune="effort" data-v="${v}">${l}</button>`).join('')
-  $('#sheetin').innerHTML = `<div class="sh"><b>${esc(j.label)}</b><span class="shm">${MODEL_NAME(n.model)} · ${esc(tuneLabel(j))}</span><button class="btn x" data-tune="close" aria-label="Close">${I.x}</button></div>
+  $('#sheetin').innerHTML = `<div class="sh"><b>${esc(j.label)}</b><span class="shm"></span><button class="btn x" data-tune="close" aria-label="Close">${I.x}</button></div>
     <div class="lbl">Effort</div><div class="seg">${seg}</div>
     ${usageHtml(t)}
     ${aiHtml(j)}
