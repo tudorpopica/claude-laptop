@@ -436,7 +436,6 @@ function usageHtml(t) {
     return 'resets ' + (days > 1 ? d.toLocaleDateString([], { weekday: 'short' }) + ' ' : '') + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }
   const bar = (label, pct, note) => `<div class="use"><div class="ut"><span>${label}</span><b>${Math.round(pct)}%</b></div><div class="ub"><i style="width:${Math.min(100, pct)}%" class="${pct >= 90 ? 'hot' : pct >= 70 ? 'warm' : ''}"></i></div>${note ? `<div class="un">${note}</div>` : ''}</div>`
   const rows = (S.limits || []).map(w => bar(name[w.kind] || w.kind, w.pct, when(w.resets)))
-  if (t.context != null) rows.push(bar('This chat\'s context', t.context, ''))
   return rows.length ? `<div class="lbl sect">Usage</div>${rows.join('')}` : '<div class="lbl sect">Usage</div><p class="hint">Shows after the next request.</p>'
 }
 function drawSheet() {
