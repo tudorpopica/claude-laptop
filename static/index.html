@@ -39,6 +39,8 @@ header { position:fixed; left:0; right:0; top:0; z-index:5; background:var(--bg)
 .cbhelp ol { margin:4px 0 0; padding-left:20px; }
 .tunebtn { border:0; background:var(--chip); color:var(--dim); font:inherit; font-size:12px; font-weight:600; padding:4px 9px; border-radius:11px; margin-left:6px; white-space:nowrap; }
 .tunebtn[hidden], #sheet[hidden] { display:none; }
+.tunebtn .ic { width:16px; height:16px; display:block; stroke-width:2; }
+.tunebtn:has(.ic) { padding:4px 8px; }
 .shm { color:var(--dim); font-size:14px; margin-left:8px; margin-right:auto; }
 .tunebtn.warm { background:#f5a6232e; color:#f0a030; }
 .tunebtn.hot { background:#e5484d33; color:#ff6b6b; }
@@ -477,7 +479,7 @@ function aiHtml(j) {
   S.aiGeom = { W, H, L, R, T, B, n, hi, pts: pts.map(p => ({ i: p.i, rate: p.w.rate, msgs: p.w.msgs, week: p.w.week })) }
   const last = solid[solid.length - 1], prev = solid[solid.length - 2]
   const note = last ? `${weekRange(last.w.week)}: ${last.w.rate} per 100 msgs${prev ? ` · ${weekRange(prev.w.week)}: ${prev.w.rate}` : ''}` : ''
-  return `<div class="lbl sect">AI interventions</div><svg class="achart" viewBox="0 0 ${W} ${H}" role="img" aria-label="AI interventions per 100 messages, by week">${g}<g class="acur" hidden></g></svg><p class="hint mid" style="margin:0 2px 6px">${note}</p>`
+  return `<div class="lbl sect">AI interventions</div><svg class="achart" viewBox="0 0 ${W} ${H}" role="img" aria-label="AI interventions per 100 messages, by week">${g}<g class="acur"${S.aiSel == null ? ' hidden' : ''}>${S.aiSel == null ? '' : aiCursor(S.aiGeom, S.aiSel)}</g></svg><p class="hint mid" style="margin:0 2px 6px">${note}</p>`
 }
 // heat.json, written each minute on the Mac: battery temperature, anything burning CPU for 10+ min, and things Claude sessions left running
 function heatHtml() {
@@ -534,16 +536,22 @@ function heatTouch(e) {
   cur.innerHTML = `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}"/><circle cx="${x}" cy="${y}" r="3.5"/><text x="${tx}" y="${T + 1}" text-anchor="middle">${label}</text>`
   cur.hidden = false; clearTimeout(S.heatHide); S.heatHide = setTimeout(() => { cur.hidden = true }, 2500)
 }
-// touching the AI chart shows that week: its rate and how many messages it is out of
-function aiTouch(e) {
-  const svg = e.target.closest && e.target.closest('.achart'), G = S.aiGeom; if (!svg || !G || !G.pts.length) return
-  const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * G.W
-  const X = i => G.L + (G.n > 1 ? i / (G.n - 1) : 0.5) * (G.W - G.L - G.R), Y = v => G.T + (G.hi - Math.min(v, G.hi)) / G.hi * (G.H - G.T - G.B)
-  const p = G.pts.reduce((a, q) => (Math.abs(X(q.i) - sx) < Math.abs(X(a.i) - sx) ? q : a), G.pts[0])
+// touching the AI chart picks a week; it stays picked through redraws until a tap outside the chart
+function aiCursor(G, i) {
+  const p = G.pts.find(q => q.i === i); if (!p) return ''
+  const X = k => G.L + (G.n > 1 ? k / (G.n - 1) : 0.5) * (G.W - G.L - G.R), Y = v => G.T + (G.hi - Math.min(v, G.hi)) / G.hi * (G.H - G.T - G.B)
   const x = X(p.i), y = Y(p.rate), tx = Math.min(Math.max(x, G.L + 75), G.W - G.R - 75)
-  const cur = svg.querySelector('.acur')
-  cur.innerHTML = `<line x1="${x}" x2="${x}" y1="${G.T}" y2="${G.H - G.B}"/><circle cx="${x}" cy="${y}" r="3.5"/><text x="${tx}" y="${G.T + 2}" text-anchor="middle">${weekRange(p.week)} · ${p.rate} per 100 · ${p.msgs} msgs</text>`
-  cur.hidden = false; clearTimeout(S.aiHide); S.aiHide = setTimeout(() => { cur.hidden = true }, 3000)
+  return `<line x1="${x}" x2="${x}" y1="${G.T}" y2="${G.H - G.B}"/><circle cx="${x}" cy="${y}" r="3.5"/><text x="${tx}" y="${G.T + 2}" text-anchor="middle">${weekRange(p.week)} · ${p.rate} per 100 · ${p.msgs} msgs</text>`
+}
+function aiTouch(e) {
+  const svg = e.target.closest && e.target.closest('.achart'), G = S.aiGeom
+  if (!svg) { if (e.type === 'pointerdown' && S.aiSel != null) { S.aiSel = null; const c = document.querySelector('.achart .acur'); if (c) c.hidden = true } return }
+  if (!G || !G.pts.length) return
+  const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * G.W
+  const X = k => G.L + (G.n > 1 ? k / (G.n - 1) : 0.5) * (G.W - G.L - G.R)
+  const p = G.pts.reduce((a, q) => (Math.abs(X(q.i) - sx) < Math.abs(X(a.i) - sx) ? q : a), G.pts[0])
+  S.aiSel = p.i
+  const cur = svg.querySelector('.acur'); cur.innerHTML = aiCursor(G, p.i); cur.hidden = false
 }
 document.addEventListener('pointerdown', aiTouch); document.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') aiTouch(e) })
 document.addEventListener('pointerdown', heatTouch); document.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') heatTouch(e) })
@@ -596,7 +604,7 @@ function drawHeader() {
   const md = $('#mdot'); md.classList.toggle('up', !S.checking && !!S.at && S.fail === 0); md.classList.toggle('down', !S.checking && S.fail > 1)
   const st = S.fail <= 1 && j && !j.chat.online ? '<span class="dot"></span>session off' : ''
   $('#mac').innerHTML = st
-  const tb = $('#tunebtn'); tb.hidden = !j; if (j) tb.textContent = tuneLabel(j)
+  const tb = $('#tunebtn'); tb.hidden = !j; if (j && !tb.firstElementChild) { tb.innerHTML = I.sliders; tb.setAttribute('aria-label', 'Settings') }
   const lv = ((S.mac || {}).heat || {}).level; tb.classList.toggle('warm', lv === 'warm'); tb.classList.toggle('hot', lv === 'hot')
   if (!$('#sheet').hidden) drawSheet()
   $('#v-board').classList.toggle('on', S.view === 'board'); $('#v-chat').classList.toggle('on', S.view === 'chat'); $('#views').dataset.v = S.view
@@ -740,6 +748,8 @@ const svg = (vb, body, cls = '') => `<svg class="ic ${cls}" viewBox="${vb}" aria
 // side-view brains: game-icons.net (CC BY 3.0), Material Design Icons (Apache 2.0), Hugeicons (MIT)
 const ICONS = {"game": "<svg class=\"ti\" aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\"><path fill=\"currentColor\" d=\"M241.063 54.406a294 294 0 0 0-12.313.282c-8.814 1.567-12.884 5.426-15.094 9.843c-2.435 4.87-2.34 11.423.375 17.25c2.717 5.83 7.7 10.596 14.657 12.376c6.958 1.78 16.536.86 29.125-7.187l10.063 15.75c-15.818 10.11-31.124 12.777-43.813 9.53c-12.688-3.247-22.103-12.123-26.968-22.563c-4.584-9.836-5.426-21.376-1.03-31.624c-42.917 6.94-81.777 23.398-111.626 46.562c-9.81 10.688-10.77 23.11-6.47 31.594c4.83 9.526 16.21 16.48 38.97 9.28l5.656 17.813c-28.58 9.04-52.137-.588-61.28-18.625c-2.23-4.397-3.592-9.156-4.127-14.063c-4.814 5.712-9.16 11.658-13 17.844l.126.06c-8.614 19.616-8.81 33.203-5.376 42.032c3.436 8.83 10.635 14.44 21.72 17.532c22.168 6.18 58.065-1.277 83.343-20.156c10.82-8.08 21.077-27.677 21.97-42.875c.445-7.6-1.165-13.604-4.345-17.438s-8.272-6.703-18.813-6.594l-.187-18.686c14.487-.15 26.25 4.754 33.375 13.344c7.124 8.59 9.26 19.652 8.625 30.468c-1.27 21.633-12.595 44.172-29.438 56.75c-29.876 22.314-69.336 31.606-99.53 23.188c-13.988-3.9-26.37-12.386-32.75-25.53c-9.546 45.446 4.323 87.66 30.718 116.874c3.45 3.82 7.122 7.43 10.97 10.78c-2.754-7.887-4.016-16.1-3.72-24.093c.53-14.325 6.082-28.346 17.22-38.03c9.134-7.946 21.752-12.53 36.843-12.5c1.006 0 2.034.018 3.062.06c2.35.1 4.763.304 7.22.626l-2.44 18.532c-15.588-2.048-25.705 1.522-32.436 7.375c-6.73 5.854-10.443 14.614-10.813 24.625c-.74 20.024 12.07 43.406 39.69 50.188l-.032.188c27.192 5.19 57.536.372 88-18.22c.018-.012.043-.017.062-.03c6.34-4.45 9.755-8.808 11.438-12.563c1.985-4.432 1.943-8.292.53-12.438c-2.824-8.29-12.94-16.812-22.218-19.187c-15.002-3.84-24.532 1.436-29 7.72c-4.468 6.28-4.74 12.45 2.156 17.81l-11.47 14.75c-14.187-11.033-15.092-30.487-5.905-43.405c6.892-9.688 18.985-16.326 33.564-16.75a47 47 0 0 1 1.844-.03c4.306.03 8.79.622 13.437 1.81c15.505 3.97 29.84 15.277 35.28 31.25a36.2 36.2 0 0 1 1.876 13.314c16.71-8.538 34.332-16.12 52.282-21.814c30.156-13.78 43.23-37.938 42.72-58.28c-.515-20.493-13.187-37.74-42.376-40.626l1.844-18.594c36.666 3.626 58.462 29.848 59.188 58.75c.422 16.84-5.754 34.363-18.188 49.28c16.072-1.8 32.044-1.495 47.53 1.627c-3.152-6.472-4.68-13.478-4.467-20.438c.677-22.036 19.42-42.593 48.875-42.906a66 66 0 0 1 6.03.218l-1.5 18.625c-24.927-1.998-34.3 11.086-34.718 24.656c-.412 13.42 8.545 28.442 34.22 30.436c28.3.25 48.588-15.098 58.53-37.906c13.31-30.536 6.997-76.317-34.844-118.188c-.792-.793-1.578-1.593-2.375-2.375a40.4 40.4 0 0 1-2.842 10.844c-7.25 17.39-24.233 29.128-41.875 32.407c-24.335 4.522-44.29-5.347-53.5-20.406c-9.21-15.057-6.792-36.35 9.78-47.56l10.47 15.5c-8.913 6.028-9.28 14.19-4.313 22.31c4.967 8.122 16.17 15.156 34.156 11.814c11.306-2.102 23.896-11.33 28.03-21.25c2.07-4.96 2.47-9.862.408-15.47c-1.675-4.555-5.187-9.764-11.72-15.25l-.187-.155c-27.316-20.587-56.338-35.393-85.75-45.157c.018.032.045.06.063.093c6.684 12.22 7.18 26.082 3.063 38.344c-8.233 24.525-34.07 43.848-66.032 42.78c-6.948-.23-13.56 3.12-19.186 9.657c-5.627 6.537-9.735 16.113-10.688 26.313c-1.905 20.4 6.923 42.886 41.344 54L277 258.28c-41.083-13.264-56.83-45.546-54.22-73.5c1.307-13.975 6.706-26.962 15.157-36.78s20.475-16.603 33.97-16.156c24.04.802 42.323-14.084 47.687-30.063c2.682-7.988 2.335-15.937-1.75-23.405c-3.968-7.252-11.83-14.423-25.906-19.656a292.6 292.6 0 0 0-50.875-4.314M342.28 306.344c-41.915 3.41-87.366 23.4-125.28 46.562c-55.98 34.198-114.89 26.733-156.688-4.28c16.444 58.844 74.712 70.788 135.5 55.905c6.083-2.285 12.06-6.538 17.157-12.03c7.057-7.607 12.17-17.47 13.78-25.625l18.344 3.625c-2.445 12.383-9.078 24.666-18.406 34.72c-8.95 9.645-20.61 17.35-34.094 19.374c-6.766 15.07-12.334 29.68-14.594 39.906c-3.55 16.06 14.206 22.225 22.156 6.03c19.022-38.743 45.87-73.23 79.406-102.967c26.064-17.153 48.406-38.303 62.72-61.22z\"/></svg>", "mdi": "<svg class=\"ti\" aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path fill=\"currentColor\" d=\"M21.33 12.91c.09 1.55-.62 3.04-1.89 3.95l.77 1.49c.23.45.26.98.06 1.45c-.19.47-.58.84-1.06 1l-.79.25a1.69 1.69 0 0 1-1.86-.55L14.44 18c-.89-.15-1.73-.53-2.44-1.1c-.5.15-1 .23-1.5.23c-.88 0-1.76-.27-2.5-.79c-.53.16-1.07.23-1.62.22c-.79.01-1.57-.15-2.3-.45a4.1 4.1 0 0 1-2.43-3.61c-.08-.72.04-1.45.35-2.11c-.29-.75-.32-1.57-.07-2.33C2.3 7.11 3 6.32 3.87 5.82c.58-1.69 2.21-2.82 4-2.7c1.6-1.5 4.05-1.66 5.83-.37c.42-.11.86-.17 1.3-.17c1.36-.03 2.65.57 3.5 1.64c2.04.53 3.5 2.35 3.58 4.47c.05 1.11-.25 2.2-.86 3.13c.07.36.11.72.11 1.09m-5-1.41c.57.07 1.02.5 1.02 1.07a1 1 0 0 1-1 1h-.63c-.32.9-.88 1.69-1.62 2.29c.25.09.51.14.77.21c5.13-.07 4.53-3.2 4.53-3.25a2.59 2.59 0 0 0-2.69-2.49a1 1 0 0 1-1-1a1 1 0 0 1 1-1c1.23.03 2.41.49 3.33 1.3c.05-.29.08-.59.08-.89c-.06-1.24-.62-2.32-2.87-2.53c-1.25-2.96-4.4-1.32-4.4-.4c-.03.23.21.72.25.75a1 1 0 0 1 1 1c0 .55-.45 1-1 1c-.53-.02-1.03-.22-1.43-.56c-.48.31-1.03.5-1.6.56c-.57.05-1.04-.35-1.07-.9a.97.97 0 0 1 .88-1.1c.16-.02.94-.14.94-.77c0-.66.25-1.29.68-1.79c-.92-.25-1.91.08-2.91 1.29C6.75 5 6 5.25 5.45 7.2C4.5 7.67 4 8 3.78 9c1.08-.22 2.19-.13 3.22.25c.5.19.78.75.59 1.29c-.19.52-.77.78-1.29.59c-.73-.32-1.55-.34-2.3-.06c-.32.27-.32.83-.32 1.27c0 .74.37 1.43 1 1.83c.53.27 1.12.41 1.71.4q-.225-.39-.39-.81a1.038 1.038 0 0 1 1.96-.68c.4 1.14 1.42 1.92 2.62 2.05c1.37-.07 2.59-.88 3.19-2.13c.23-1.38 1.34-1.5 2.56-1.5m2 7.47l-.62-1.3l-.71.16l1 1.25zm-4.65-8.61a1 1 0 0 0-.91-1.03c-.71-.04-1.4.2-1.93.67c-.57.58-.87 1.38-.84 2.19a1 1 0 0 0 1 1c.57 0 1-.45 1-1c0-.27.07-.54.23-.76c.12-.1.27-.15.43-.15c.55.03 1.02-.38 1.02-.92\"/></svg>", "huge": "<svg class=\"ti\" aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.5\"><path stroke-linejoin=\"round\" d=\"M16.998 7.127Q17.48 7 18 7a4 4 0 1 1-1.027 7.867m.025-7.74L17 7a4 4 0 0 0-7.91-.85m7.908.977A4 4 0 0 1 16.465 9m.508 5.867q.027-.18.027-.367a2.5 2.5 0 0 0-2-2.45m1.973 2.817A2.5 2.5 0 0 1 14.5 17H14a4 4 0 0 0-4 4M9.09 6.15a4 4 0 0 0-4.932 4.97M9.09 6.15A4 4 0 0 1 11.465 8m-7.306 3.12A3.001 3.001 0 0 0 5 17a3 3 0 0 0 2.83-2m-3.671-3.88q.136.467.376.88\"/><path d=\"M11.836 11.744c-.51.491-1.383.576-2.129.157c-.746-.42-1.127-1.21-.972-1.901\"/></g></svg>"}
 const I = {
+  // Lucide sliders-horizontal (ISC)
+  sliders: svg('0 0 24 24', '<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>', 'sl'),
   tick: svg('0 0 16 16', '<path d="M2.2 8.6l3.4 3.4 8.2-8.2"/>', 'tick1'),
   ticks: svg('0 0 22 16', '<path d="M1.2 8.8l3.3 3.3 7.6-7.7"/><path d="M8.6 11.4l.8.8 7.6-7.7"/>', 'tick2'),
   clock: svg('0 0 16 16', '<circle cx="8" cy="8" r="6"/><path d="M8 4.8V8l2.2 1.4"/>', 'tick1'),
