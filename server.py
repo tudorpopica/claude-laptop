@@ -153,7 +153,10 @@ def ai_trend(job_id, weeks=12):
     import datetime as dt
     job = JOBS.get(job_id) or {}
     name = job.get("ai_metrics_job", job_id)
-    root = Path(CFG.get("ai_metrics_dir") or HOME / ".claude/watchers/ai-metrics").expanduser() / "daily"
+    data = Path(CFG.get("ai_metrics_dir") or HOME / ".claude/watchers/ai-metrics").expanduser()
+    if (read_json(data / "config.json", {}).get("jobs", {}).get(name) or {}).get("work", True) is False:
+        return []  # not a work job: no chart
+    root = data / "daily"
     today = dt.date.today()
     start = today - dt.timedelta(days=today.weekday() + 7 * (weeks - 1))
     out = {}

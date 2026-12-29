@@ -5,6 +5,7 @@
   weeks (touch a point: its week stays shown until a tap outside the chart), read from the local metrics files (`ai_metrics_dir`, default `~/.claude/watchers/ai-metrics`). Weeks under
   30 messages are grey. Nothing new leaves the laptop; no new ports or network calls.
   A dashed green line marks the goal of 5 per 100.
+  A job marked `"work": false` in the metrics config.json (a coordinating or personal session) shows no chart.
 - Top bar: a settings icon opens the sheet (it keeps the heat colours). The sheet header shows model and effort; the effort is the one requests really use (a per-model `modelSettings` effort in settings.json wins).
 
 ## 1 (2026-12-29)
