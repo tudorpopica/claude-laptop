@@ -148,6 +148,31 @@ def login_expiries():
     return value
 
 
+def ai_trend(job_id, weeks=12):
+    """Weekly interventions for one job from the local metrics files (kit/tools/ai-metrics writes them)."""
+    import datetime as dt
+    job = JOBS.get(job_id) or {}
+    name = job.get("ai_metrics_job", job_id)
+    root = Path(CFG.get("ai_metrics_dir") or HOME / ".claude/watchers/ai-metrics").expanduser() / "daily"
+    today = dt.date.today()
+    start = today - dt.timedelta(days=today.weekday() + 7 * (weeks - 1))
+    out = {}
+    for f in sorted(root.glob("*.json")) if root.exists() else []:
+        try:
+            day = dt.date.fromisoformat(f.stem)
+        except ValueError:
+            continue
+        if day < start:
+            continue
+        c = read_json(f, {}).get(name) or {}
+        wk = (day - dt.timedelta(days=day.weekday())).isoformat()
+        w = out.setdefault(wk, {"msgs": 0, "hits": 0})
+        w["msgs"] += c.get("msgs", 0)
+        w["hits"] += c.get("corrections", 0) + c.get("steers", 0)
+    return [{"week": k, "msgs": v["msgs"], "rate": round(100 * v["hits"] / v["msgs"], 1) if v["msgs"] else None}
+            for k, v in sorted(out.items())]
+
+
 def read_json_str(text):
     try:
         return json.loads(text.strip().splitlines()[-1])
@@ -281,7 +306,7 @@ def job_state(job):
                   "checks": board.get("checks") or [], "validated": len(board.get("validated") or []),
                   "kpis": board.get("kpis") or []},
         "tune": {"model": pick.get("model", ""), "effort": pick.get("effort", ""),
-                 "now_model": last_tune(job["id"], status, "model"), "now_effort": last_tune(job["id"], status, "effort"),
+                 "now_model": last_tune(job["id"], status, "model"), "now_effort": session_effort(last_tune(job["id"], status, "model"), last_tune(job["id"], status, "effort")),
                  "context": (status.get("usage") or {}).get("context")},
         "chat": {"online": alive, "busy": alive and (bool(status.get("busy")) or turn_open(job["id"])),
                  "queued": [t for f in inbox if (t := read_json(f, {}).get("text", ""))]},
@@ -781,6 +806,17 @@ SEEN_CIDS = []   # message ids from the phone, so a retried Send is delivered on
 LAST_TUNE = {}   # (job, "model"|"effort") -> last value the session reported
 
 
+def session_effort(model, effort):
+    """The effort a request really goes out with: hooks see the global effortLevel, but a per-model
+    modelSettings entry in ~/.claude/settings.json wins over it."""
+    try:
+        cfg = json.loads((HOME / ".claude/settings.json").read_text())
+    except (OSError, ValueError):
+        return effort
+    per = ((cfg.get("modelSettings") or {}).get(re.sub(r"\[.*\]$", "", model or "")) or {}).get("effortLevel")
+    return per if per and (not effort or effort == cfg.get("effortLevel")) else effort
+
+
 def last_tune(job_id, status, key):
     """The session's model or effort; a reloaded mod reports "" until its next request, so keep the last one seen."""
     v = status.get(key, "")
@@ -836,6 +872,9 @@ class Handler(BaseHTTPRequestHandler):
             # the Mac section's chart: a battery reading a minute for 24 h, fetched only while the sheet is open
             pts = read_json(HOME / ".claude/watchers/laptop-usage/heat_hist.json", [])
             return self.send(200, {"points": [[m * 60, t] for m, t in pts]})
+        if u.path == "/api/ai-trend":
+            # the sheet's AI chart: corrections + steers per 100 of the user's messages, a point a week
+            return self.send(200, {"weeks": ai_trend(q.get("job", [""])[0])})
         if u.path == "/api/state":
             # ui: the page's version, so an open page reloads itself after a change
             return self.send(200, {"jobs": [job_state(j) for j in CFG["jobs"]], "at": stamp(), "limits": plan_limits(), "mac": mac_state(),

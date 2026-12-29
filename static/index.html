@@ -53,6 +53,11 @@ header { position:fixed; left:0; right:0; top:0; z-index:5; background:var(--bg)
 .hchart .hy { text-anchor:end; } .hchart .hx { text-anchor:middle; } .hchart .hyh { fill:#ff6b6b; }
 .hchart .hl { fill:none; stroke:var(--blue); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
 .hchart .hd { fill:var(--blue); }
+.achart { width:100%; height:auto; display:block; margin:0 0 4px; }
+.achart .hg { stroke:var(--line); stroke-width:1; } .achart text { font-size:9px; fill:var(--dim); font-variant-numeric:tabular-nums; }
+.achart .hy { text-anchor:end; } .achart .hx { text-anchor:middle; }
+.achart .hl { fill:none; stroke:var(--blue); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+.achart .hd { fill:var(--blue); } .achart .lo { fill:var(--dim); }
 .hchart .hcur line { stroke:var(--dim); stroke-width:1; } .hchart .hcur circle { fill:var(--blue); stroke:var(--card); stroke-width:2; }
 .hchart .hcur text { font-size:10px; fill:var(--ink); font-weight:600; }
 #sheet { position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:8; display:flex; align-items:flex-end; }
@@ -437,7 +442,34 @@ function drawSheet() {
   $('#sheetin').innerHTML = `<div class="sh"><b>${esc(j.label)}</b><span class="shm">${MODEL_NAME(n.model)} · ${esc(tuneLabel(j))}</span><button class="btn x" data-tune="close" aria-label="Close">${I.x}</button></div>
     <div class="lbl">Effort</div><div class="seg">${seg}</div>
     ${usageHtml(t)}
+    ${aiHtml(j)}
     <div class="lbl sect">Mac</div>${heatHtml()}<div class="sleepbox"><button class="btn sm" data-tune="sleep">${I.moon}Sleep now</button></div>`
+}
+// corrections + steers per 100 of the user's messages, a point a week for 12 weeks; quiet weeks (<30 msgs) are grey dots that don't set the scale
+async function loadAi(id) {
+  if (S.aiBusy || (S.ai && S.ai.job === id && Date.now() - S.ai.at < 6e5)) return
+  S.aiBusy = true
+  try { const r = await (await fetch('/api/ai-trend?job=' + encodeURIComponent(id))).json(); S.ai = { job: id, at: Date.now(), weeks: r.weeks || [] } } catch (e) {}
+  S.aiBusy = false
+  if (!$('#sheet').hidden) drawSheet()
+}
+function aiHtml(j) {
+  if (!S.ai || S.ai.job !== j.id) { loadAi(j.id); return '' }
+  const wk = S.ai.weeks.filter(w => w.rate != null); if (!wk.length) return ''
+  const W = 340, H = 92, L = 24, R = 8, T = 8, B = 16, n = S.ai.weeks.length
+  const QUIET = 30, solidW = wk.filter(w => w.msgs >= QUIET)
+  const hi = Math.max(20, Math.ceil(Math.max(0, ...solidW.map(w => w.rate)) / 5) * 5)
+  const X = i => L + (n > 1 ? i / (n - 1) : 0.5) * (W - L - R), Y = v => T + (hi - Math.min(v, hi)) / hi * (H - T - B)
+  let g = ''
+  for (let v = 0; v <= hi; v += hi > 20 ? 10 : 5) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="hg"/><text x="${L - 4}" y="${Y(v) + 3}" class="hy">${v}</text>`
+  const pts = S.ai.weeks.map((w, i) => ({ i, w })).filter(p => p.w.rate != null)
+  const solid = pts.filter(p => p.w.msgs >= QUIET)
+  if (solid.length > 1) g += `<polyline points="${solid.map(p => `${X(p.i).toFixed(1)},${Y(p.w.rate).toFixed(1)}`).join(' ')}" class="hl"/>`
+  pts.forEach(p => { g += `<circle cx="${X(p.i).toFixed(1)}" cy="${Y(p.w.rate).toFixed(1)}" r="2.5" class="${p.w.msgs >= QUIET ? 'hd' : 'lo'}"/>` })
+  S.ai.weeks.forEach((w, i) => { if (i % 3 === 0 || i === n - 1) { const d = new Date(w.week + 'T12:00'); g += `<text x="${X(i)}" y="${H - 3}" class="hx">${d.getDate()}/${d.getMonth() + 1}</text>` } })
+  const last = solid[solid.length - 1], prev = solid[solid.length - 2]
+  const note = last ? `${last.w.rate} per 100 msgs, week of ${new Date(last.w.week + 'T12:00').getDate()}/${new Date(last.w.week + 'T12:00').getMonth() + 1}${prev ? ` · ${prev.w.rate} the week before` : ''}` : ''
+  return `<div class="lbl sect">AI interventions</div><svg class="achart" viewBox="0 0 ${W} ${H}" role="img" aria-label="AI interventions per 100 messages, by week">${g}</svg><p class="hint mid" style="margin:0 2px 6px">${note}</p>`
 }
 // heat.json, written each minute on the Mac: battery temperature, anything burning CPU for 10+ min, and things Claude sessions left running
 function heatHtml() {
