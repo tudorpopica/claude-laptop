@@ -59,6 +59,7 @@ header { position:fixed; left:0; right:0; top:0; z-index:5; background:var(--bg)
 .achart .hg { stroke:var(--line); stroke-width:1; } .achart text { font-size:9px; fill:var(--dim); font-variant-numeric:tabular-nums; }
 .achart .hy { text-anchor:end; } .achart .hx { text-anchor:middle; }
 .achart .hl { fill:none; stroke:var(--blue); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+.achart .goal { stroke:var(--green); stroke-width:1.5; stroke-dasharray:4 3; } .achart .hgoal { text-anchor:end; fill:var(--green); }
 .achart .hd { fill:var(--blue); } .achart .lo { fill:var(--dim); }
 .achart .acur line { stroke:var(--dim); stroke-width:1; } .achart .acur circle { fill:var(--blue); stroke:var(--card); stroke-width:2; }
 .achart .acur text { font-size:10px; fill:var(--ink); }
@@ -461,6 +462,7 @@ function weekRange(monday) {
   const a = new Date(monday + 'T12:00'), b = new Date(a.getTime() + 6 * 864e5), m = d => d.toLocaleDateString([], { month: 'short' })
   return a.getMonth() === b.getMonth() ? `${a.getDate()}-${b.getDate()} ${m(b)}` : `${a.getDate()} ${m(a)}-${b.getDate()} ${m(b)}`
 }
+const AI_GOAL = 5
 function aiHtml(j) {
   if (!S.ai || S.ai.job !== j.id) { loadAi(j.id); return '' }
   const wk = S.ai.weeks.filter(w => w.rate != null); if (!wk.length) return ''
@@ -470,6 +472,7 @@ function aiHtml(j) {
   const X = i => L + (n > 1 ? i / (n - 1) : 0.5) * (W - L - R), Y = v => T + (hi - Math.min(v, hi)) / hi * (H - T - B)
   let g = ''
   for (let v = 0; v <= hi; v += hi > 20 ? 10 : 5) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="hg"/><text x="${L - 4}" y="${Y(v) + 3}" class="hy">${v}</text>`
+  g += `<line x1="${L}" x2="${W - R}" y1="${Y(AI_GOAL)}" y2="${Y(AI_GOAL)}" class="goal"/><text x="${W - R}" y="${Y(AI_GOAL) - 3}" class="hgoal">goal</text>`
   const pts = S.ai.weeks.map((w, i) => ({ i, w })).filter(p => p.w.rate != null)
   const solid = pts.filter(p => p.w.msgs >= QUIET)
   if (solid.length > 1) g += `<polyline points="${solid.map(p => `${X(p.i).toFixed(1)},${Y(p.w.rate).toFixed(1)}`).join(' ')}" class="hl"/>`
