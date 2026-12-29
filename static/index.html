@@ -455,6 +455,11 @@ async function loadAi(id) {
   S.aiBusy = false
   if (!$('#sheet').hidden) drawSheet()
 }
+// a week as its date range: 14-20 Dec, or 28 Dec-3 Jan across months
+function weekRange(monday) {
+  const a = new Date(monday + 'T12:00'), b = new Date(a.getTime() + 6 * 864e5), m = d => d.toLocaleDateString([], { month: 'short' })
+  return a.getMonth() === b.getMonth() ? `${a.getDate()}-${b.getDate()} ${m(b)}` : `${a.getDate()} ${m(a)}-${b.getDate()} ${m(b)}`
+}
 function aiHtml(j) {
   if (!S.ai || S.ai.job !== j.id) { loadAi(j.id); return '' }
   const wk = S.ai.weeks.filter(w => w.rate != null); if (!wk.length) return ''
@@ -471,7 +476,7 @@ function aiHtml(j) {
   S.ai.weeks.forEach((w, i) => { if (i % 3 === 0 || i === n - 1) { const d = new Date(w.week + 'T12:00'); g += `<text x="${X(i)}" y="${H - 3}" class="hx">${d.getDate()}/${d.getMonth() + 1}</text>` } })
   S.aiGeom = { W, H, L, R, T, B, n, hi, pts: pts.map(p => ({ i: p.i, rate: p.w.rate, msgs: p.w.msgs, week: p.w.week })) }
   const last = solid[solid.length - 1], prev = solid[solid.length - 2]
-  const note = last ? `${last.w.rate} per 100 msgs, week of ${new Date(last.w.week + 'T12:00').getDate()}/${new Date(last.w.week + 'T12:00').getMonth() + 1}${prev ? ` · ${prev.w.rate} the week before` : ''}` : ''
+  const note = last ? `${weekRange(last.w.week)}: ${last.w.rate} per 100 msgs${prev ? ` · ${weekRange(prev.w.week)}: ${prev.w.rate}` : ''}` : ''
   return `<div class="lbl sect">AI interventions</div><svg class="achart" viewBox="0 0 ${W} ${H}" role="img" aria-label="AI interventions per 100 messages, by week">${g}<g class="acur" hidden></g></svg><p class="hint mid" style="margin:0 2px 6px">${note}</p>`
 }
 // heat.json, written each minute on the Mac: battery temperature, anything burning CPU for 10+ min, and things Claude sessions left running
@@ -535,9 +540,9 @@ function aiTouch(e) {
   const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * G.W
   const X = i => G.L + (G.n > 1 ? i / (G.n - 1) : 0.5) * (G.W - G.L - G.R), Y = v => G.T + (G.hi - Math.min(v, G.hi)) / G.hi * (G.H - G.T - G.B)
   const p = G.pts.reduce((a, q) => (Math.abs(X(q.i) - sx) < Math.abs(X(a.i) - sx) ? q : a), G.pts[0])
-  const d = new Date(p.week + 'T12:00'), x = X(p.i), y = Y(p.rate), tx = Math.min(Math.max(x, G.L + 62), G.W - G.R - 62)
+  const x = X(p.i), y = Y(p.rate), tx = Math.min(Math.max(x, G.L + 75), G.W - G.R - 75)
   const cur = svg.querySelector('.acur')
-  cur.innerHTML = `<line x1="${x}" x2="${x}" y1="${G.T}" y2="${G.H - G.B}"/><circle cx="${x}" cy="${y}" r="3.5"/><text x="${tx}" y="${G.T + 2}" text-anchor="middle">${d.getDate()}/${d.getMonth() + 1} · ${p.rate} per 100 · ${p.msgs} msgs</text>`
+  cur.innerHTML = `<line x1="${x}" x2="${x}" y1="${G.T}" y2="${G.H - G.B}"/><circle cx="${x}" cy="${y}" r="3.5"/><text x="${tx}" y="${G.T + 2}" text-anchor="middle">${weekRange(p.week)} · ${p.rate} per 100 · ${p.msgs} msgs</text>`
   cur.hidden = false; clearTimeout(S.aiHide); S.aiHide = setTimeout(() => { cur.hidden = true }, 3000)
 }
 document.addEventListener('pointerdown', aiTouch); document.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') aiTouch(e) })
