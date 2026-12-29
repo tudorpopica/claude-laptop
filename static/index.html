@@ -58,6 +58,8 @@ header { position:fixed; left:0; right:0; top:0; z-index:5; background:var(--bg)
 .achart .hy { text-anchor:end; } .achart .hx { text-anchor:middle; }
 .achart .hl { fill:none; stroke:var(--blue); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
 .achart .hd { fill:var(--blue); } .achart .lo { fill:var(--dim); }
+.achart .acur line { stroke:var(--dim); stroke-width:1; } .achart .acur circle { fill:var(--blue); stroke:var(--card); stroke-width:2; }
+.achart .acur text { font-size:10px; fill:var(--ink); }
 .hchart .hcur line { stroke:var(--dim); stroke-width:1; } .hchart .hcur circle { fill:var(--blue); stroke:var(--card); stroke-width:2; }
 .hchart .hcur text { font-size:10px; fill:var(--ink); font-weight:600; }
 #sheet { position:fixed; inset:0; background:rgba(0,0,0,.35); z-index:8; display:flex; align-items:flex-end; }
@@ -467,9 +469,10 @@ function aiHtml(j) {
   if (solid.length > 1) g += `<polyline points="${solid.map(p => `${X(p.i).toFixed(1)},${Y(p.w.rate).toFixed(1)}`).join(' ')}" class="hl"/>`
   pts.forEach(p => { g += `<circle cx="${X(p.i).toFixed(1)}" cy="${Y(p.w.rate).toFixed(1)}" r="2.5" class="${p.w.msgs >= QUIET ? 'hd' : 'lo'}"/>` })
   S.ai.weeks.forEach((w, i) => { if (i % 3 === 0 || i === n - 1) { const d = new Date(w.week + 'T12:00'); g += `<text x="${X(i)}" y="${H - 3}" class="hx">${d.getDate()}/${d.getMonth() + 1}</text>` } })
+  S.aiGeom = { W, H, L, R, T, B, n, hi, pts: pts.map(p => ({ i: p.i, rate: p.w.rate, msgs: p.w.msgs, week: p.w.week })) }
   const last = solid[solid.length - 1], prev = solid[solid.length - 2]
   const note = last ? `${last.w.rate} per 100 msgs, week of ${new Date(last.w.week + 'T12:00').getDate()}/${new Date(last.w.week + 'T12:00').getMonth() + 1}${prev ? ` · ${prev.w.rate} the week before` : ''}` : ''
-  return `<div class="lbl sect">AI interventions</div><svg class="achart" viewBox="0 0 ${W} ${H}" role="img" aria-label="AI interventions per 100 messages, by week">${g}</svg><p class="hint mid" style="margin:0 2px 6px">${note}</p>`
+  return `<div class="lbl sect">AI interventions</div><svg class="achart" viewBox="0 0 ${W} ${H}" role="img" aria-label="AI interventions per 100 messages, by week">${g}<g class="acur" hidden></g></svg><p class="hint mid" style="margin:0 2px 6px">${note}</p>`
 }
 // heat.json, written each minute on the Mac: battery temperature, anything burning CPU for 10+ min, and things Claude sessions left running
 function heatHtml() {
@@ -526,6 +529,18 @@ function heatTouch(e) {
   cur.innerHTML = `<line x1="${x}" x2="${x}" y1="${T}" y2="${H - B}"/><circle cx="${x}" cy="${y}" r="3.5"/><text x="${tx}" y="${T + 1}" text-anchor="middle">${label}</text>`
   cur.hidden = false; clearTimeout(S.heatHide); S.heatHide = setTimeout(() => { cur.hidden = true }, 2500)
 }
+// touching the AI chart shows that week: its rate and how many messages it is out of
+function aiTouch(e) {
+  const svg = e.target.closest && e.target.closest('.achart'), G = S.aiGeom; if (!svg || !G || !G.pts.length) return
+  const r = svg.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * G.W
+  const X = i => G.L + (G.n > 1 ? i / (G.n - 1) : 0.5) * (G.W - G.L - G.R), Y = v => G.T + (G.hi - Math.min(v, G.hi)) / G.hi * (G.H - G.T - G.B)
+  const p = G.pts.reduce((a, q) => (Math.abs(X(q.i) - sx) < Math.abs(X(a.i) - sx) ? q : a), G.pts[0])
+  const d = new Date(p.week + 'T12:00'), x = X(p.i), y = Y(p.rate), tx = Math.min(Math.max(x, G.L + 62), G.W - G.R - 62)
+  const cur = svg.querySelector('.acur')
+  cur.innerHTML = `<line x1="${x}" x2="${x}" y1="${G.T}" y2="${G.H - G.B}"/><circle cx="${x}" cy="${y}" r="3.5"/><text x="${tx}" y="${G.T + 2}" text-anchor="middle">${d.getDate()}/${d.getMonth() + 1} · ${p.rate} per 100 · ${p.msgs} msgs</text>`
+  cur.hidden = false; clearTimeout(S.aiHide); S.aiHide = setTimeout(() => { cur.hidden = true }, 3000)
+}
+document.addEventListener('pointerdown', aiTouch); document.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') aiTouch(e) })
 document.addEventListener('pointerdown', heatTouch); document.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') heatTouch(e) })
 function macWakeText() {
   const m = S.mac || {}, w = (m.wake || '').match(/at\s+(\d{1,2}):(\d{2})\s*(AM|PM)?\s*(.*)$/i)

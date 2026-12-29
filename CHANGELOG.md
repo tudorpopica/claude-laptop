@@ -2,7 +2,7 @@
 
 ## 2 (2026-12-29)
 - Sheet: an "AI interventions" chart, corrections and steers per 100 of the user's messages, a point a week for 12
-  weeks, read from the local metrics files (`ai_metrics_dir`, default `~/.claude/watchers/ai-metrics`). Weeks under
+  weeks (touch a point for its week), read from the local metrics files (`ai_metrics_dir`, default `~/.claude/watchers/ai-metrics`). Weeks under
   30 messages are grey. Nothing new leaves the laptop; no new ports or network calls.
 - Sheet: the effort shown is the one requests really use (a per-model `modelSettings` effort in settings.json wins).
 
